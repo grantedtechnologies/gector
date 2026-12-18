@@ -38,8 +38,8 @@ def grammar_fix():
     new_sentence = ""
     for sent in corrected:
         for token in sent:
-            new_sentence += token
-        new_sentence = new_sentence.strip().replace(" .", ".")
+            new_sentence += token + " "
+        new_sentence = new_sentence.strip().replace(" .", ".") + " "
     return jsonify({"corrected_text": new_sentence.strip()})
 
 if __name__ == "__main__":
