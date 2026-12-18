@@ -5,6 +5,8 @@ transformers==4.11.3
 scikit-learn==0.20.0
 sentencepiece==0.1.95
 overrides==4.1.2
+jsonnet==0.17.0
 numpy==1.19.5
 flask==2.0.1
-spacy==3.2.4
+spacy==2.1.9
+murmurhash==1.0.6

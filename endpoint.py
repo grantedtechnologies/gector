@@ -42,4 +42,4 @@ def grammar_fix():
     return jsonify({"corrected_text": new_sentence.strip()})
 
 if __name__ == "__main__":
-    app.run(debug=True)
+    app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 5000)))
