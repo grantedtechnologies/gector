@@ -39,7 +39,22 @@ def grammar_fix():
     for sent in corrected:
         for token in sent:
             new_sentence += token + " "
-        new_sentence = new_sentence.strip().replace(" .", ".") + " "
+        new_sentence = new_sentence.strip().replace(" ,", ",")
+        new_sentence = new_sentence.strip().replace(" .", ".")
+        new_sentence = new_sentence.strip().replace(" ?", "?")
+        new_sentence = new_sentence.strip().replace(" !", "!")
+        new_sentence = new_sentence.strip().replace(" :", ":")
+        new_sentence = new_sentence.strip().replace(" ;", ";")
+        new_sentence = new_sentence.strip().replace(" (", "(")
+        new_sentence = new_sentence.strip().replace(" )", ")")
+        new_sentence = new_sentence.strip().replace(" [", "[")
+        new_sentence = new_sentence.strip().replace(" ]", "]")
+        new_sentence = new_sentence.strip().replace(" {", "{")
+        new_sentence = new_sentence.strip().replace(" }", "}")
+        new_sentence = new_sentence.strip().replace(" <", "<")
+        new_sentence = new_sentence.strip().replace(" >", ">")
+        new_sentence = new_sentence.strip().replace(" \n", "\n")
+        new_sentence = new_sentence.strip().replace(" \t", "\t")
     return jsonify({"corrected_text": new_sentence.strip()})
 
 if __name__ == "__main__":
