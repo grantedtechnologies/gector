@@ -516,41 +516,54 @@ def adjust(passage: str, reading_level, protected_terms=None, run_id=None) -> tu
         phase_started = time.perf_counter()
         _found, missing = _fetch(lemmas, run_id)
         timings["cosmos_fetch_ms"] = _ms(phase_started)
+
+        # swap.py compares lemmas, so protect both "running" and "run".
+        protected = set()
+        for term in protected_terms or []:
+            term = str(term).lower().strip()
+            if term:
+                protected.add(term)
+                protected.update(tok.lemma_.lower() for tok in sw.nlp(term))
+
+        def run_pipeline(words, timing_key):
+            lock_started = time.perf_counter()
+            with _swap_lock:
+                timings["lock_wait_ms"] = timings.get("lock_wait_ms", 0) + _ms(lock_started)
+                # Point swap.py at just the words this passage needs, from Cosmos.
+                docs = [_docs[w] for w in words]
+                if docs:
+                    table, matrix, word_means = _state["cosmos"].documents_to_store(docs)
+                    sw.synonym_table, sw.sense_matrix, sw.word_means = table, matrix, word_means
+                else:
+                    sw.synonym_table, sw.word_means = {}, {}
+                sw.PROTECTED_WORDS = protected
+                phase_started = time.perf_counter()
+                try:
+                    return adjustment.adjust_passage(
+                        passage, grade, ensure=False, use_llm=not too_easy
+                    )
+                finally:
+                    sw.PROTECTED_WORDS = set()
+                    timings[timing_key] = _ms(phase_started)
+
+        # Pass 1 with the words already in Cosmos. Splits (or cached words)
+        # often finish the job, so the Qwen build below is only paid when needed.
+        available = [w for w in lemmas if w in _docs]
+        result = run_pipeline(available, "split_swap_ms")
+
+        # Pass 2 (lowering only): still too hard -> build the missing words now
+        # via RunPod Qwen (saved to Cosmos for next time) and swap with them too.
         built_now = []
-        if missing and not too_easy:
+        still_above = result["after_swap"] is not None and result["after_swap"].estimated_grade > band.high
+        if missing and not too_easy and still_above:
             phase_started = time.perf_counter()
             _building.update(missing)
             _build_words(missing, run_id)
             timings["word_build_ms"] = _ms(phase_started)
             built_now = [w for w in missing if w in _docs]
-        available = [w for w in lemmas if w in _docs]
-
-        lock_started = time.perf_counter()
-        with _swap_lock:
-            timings["lock_wait_ms"] = _ms(lock_started)
-            # Point swap.py at just the words this passage needs, from Cosmos.
-            docs = [_docs[w] for w in available]
-            if docs:
-                table, matrix, word_means = _state["cosmos"].documents_to_store(docs)
-                sw.synonym_table, sw.sense_matrix, sw.word_means = table, matrix, word_means
-            else:
-                sw.synonym_table, sw.word_means = {}, {}
-            # swap.py compares lemmas, so protect both "running" and "run".
-            protected = set()
-            for term in protected_terms or []:
-                term = str(term).lower().strip()
-                if term:
-                    protected.add(term)
-                    protected.update(tok.lemma_.lower() for tok in sw.nlp(term))
-            sw.PROTECTED_WORDS = protected
-            phase_started = time.perf_counter()
-            try:
-                result = adjustment.adjust_passage(
-                    passage, grade, ensure=False, use_llm=not too_easy
-                )
-            finally:
-                sw.PROTECTED_WORDS = set()
-            timings["split_swap_ms"] = _ms(phase_started)
+            if built_now:
+                available = [w for w in lemmas if w in _docs]
+                result = run_pipeline(available, "split_swap_pass2_ms")
 
         # Remember our splits so a later raise can undo them (join.py pattern 3).
         try:

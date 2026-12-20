@@ -198,6 +198,24 @@ def raise_level(passage, target_grade, result, use_llm=True):
 # FUNCTION 4: ADJUST
 # ---------------------------------------------------------------------------
 
+def undo_splits_below_band(text, splits, band):
+    """Undo splits (latest first) while splitting alone has pushed the passage below band.
+
+    In a short passage one split can move the grade ~2 points, jumping right
+    over the band. Swaps move it in much smaller steps, so they finish the job.
+    """
+    kept = list(splits)
+    undone = []
+    while kept and estimate_grade(text).estimated_grade < band.low:
+        split = kept.pop()
+        pieces = " ".join(split["new_sentences"])
+        if pieces not in text:
+            break
+        text = text.replace(pieces, split["original"], 1)
+        undone.append(split)
+    return text, kept, undone
+
+
 def _band_status(score, band):
     if score.estimated_grade < band.low:
         return "below"
@@ -256,10 +274,13 @@ def adjust_passage(passage, target_grade, ensure=True, use_llm=True):
 
     # 2. Split first, stopping at the planned mean sentence length.
     split_result = split_pipeline(passage, target_sl=plan["target_sl"])
-    split_passage = split_result["new_passage"]
+    split_passage, kept, undone = undo_splits_below_band(
+        split_result["new_passage"], split_result["splits"], band
+    )
     result["after_split"] = estimate_grade(split_passage)
-    result["splits"] = len(split_result["splits"])
-    result["split_details"] = split_result["splits"]
+    result["splits"] = len(kept)
+    result["split_details"] = kept
+    result["splits_undone"] = undone
 
     # 3. Swap with the NORMAL stop rule.
     # swap.py freezes sentence length at the post-split value, so it
