@@ -1,0 +1,6 @@
+{
+  "model": "distilbert-base-uncased",
+  "vector_dim": 768,
+  "num_rows": 823,
+  "centering": "per_word"
+}

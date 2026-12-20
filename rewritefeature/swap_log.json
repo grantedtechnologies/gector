@@ -1,0 +1,131 @@
+{
+  "swapped": [
+    {
+      "word": "kids",
+      "synonym": "children",
+      "sense": "child.n.01",
+      "position": 94,
+      "confidence": 0.3805672208947539,
+      "impact": 0.019894828716939372,
+      "fit": 0.4738321304321289,
+      "syn_grade": 0
+    },
+    {
+      "word": "kids",
+      "synonym": "children",
+      "sense": "child.n.01",
+      "position": 492,
+      "confidence": 0.27227469336066035,
+      "impact": 0.019894828716939372,
+      "fit": -0.0016012191772460938,
+      "syn_grade": 0
+    },
+    {
+      "word": "kids",
+      "synonym": "children",
+      "sense": "child.n.01",
+      "position": 320,
+      "confidence": 0.2132542905600417,
+      "impact": 0.019894828716939372,
+      "fit": 1.5547094345092773,
+      "syn_grade": 0
+    }
+  ],
+  "rejected": [
+    {
+      "id": 0,
+      "word": "computers",
+      "reason": "cannot_swap"
+    },
+    {
+      "id": 1,
+      "word": "alone",
+      "reason": "cannot_swap"
+    },
+    {
+      "id": 2,
+      "word": "machines",
+      "reason": "low_confidence"
+    },
+    {
+      "id": 4,
+      "word": "computer",
+      "reason": "cannot_swap"
+    },
+    {
+      "id": 5,
+      "word": "media",
+      "reason": "not_in_table"
+    },
+    {
+      "id": 6,
+      "word": "teacher",
+      "reason": "no_easier_synonym"
+    },
+    {
+      "id": 7,
+      "word": "library",
+      "reason": "no_word_mean"
+    },
+    {
+      "id": 9,
+      "word": "join",
+      "reason": "low_confidence"
+    },
+    {
+      "id": 10,
+      "word": "meeting",
+      "reason": "cannot_swap"
+    },
+    {
+      "id": 11,
+      "word": "computers",
+      "reason": "cannot_swap"
+    },
+    {
+      "id": 12,
+      "word": "monitor",
+      "reason": "cannot_swap"
+    },
+    {
+      "id": 13,
+      "word": "screen",
+      "reason": "not_in_table"
+    },
+    {
+      "id": 14,
+      "word": "fuzzy",
+      "reason": "low_confidence"
+    },
+    {
+      "id": 16,
+      "word": "fix",
+      "reason": "not_in_table"
+    },
+    {
+      "id": 17,
+      "word": "machines",
+      "reason": "cannot_swap"
+    },
+    {
+      "id": 18,
+      "word": "grew",
+      "reason": "low_confidence"
+    },
+    {
+      "id": 19,
+      "word": "built",
+      "reason": "low_confidence"
+    },
+    {
+      "id": 20,
+      "word": "meeting",
+      "reason": "cannot_swap"
+    },
+    {
+      "id": 21,
+      "word": "smiled",
+      "reason": "cannot_swap"
+    }
+  ]
+}

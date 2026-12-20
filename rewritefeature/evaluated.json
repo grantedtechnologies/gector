@@ -1,0 +1,158 @@
+[
+  {
+    "id": 0,
+    "word": "computers",
+    "status": "rejected",
+    "reason": "cannot_swap"
+  },
+  {
+    "id": 1,
+    "word": "alone",
+    "status": "rejected",
+    "reason": "cannot_swap"
+  },
+  {
+    "id": 2,
+    "word": "machines",
+    "status": "rejected",
+    "reason": "low_confidence"
+  },
+  {
+    "id": 3,
+    "word": "kids",
+    "start": 94,
+    "end": 98,
+    "sent_index": 1,
+    "sense": "child.n.01",
+    "confidence": 0.3805672208947539,
+    "synonym": "children",
+    "syn_grade": 0,
+    "fit": 0.4738321304321289,
+    "impact": 0.019894828716939372,
+    "status": "ok"
+  },
+  {
+    "id": 4,
+    "word": "computer",
+    "status": "rejected",
+    "reason": "cannot_swap"
+  },
+  {
+    "id": 5,
+    "word": "media",
+    "status": "rejected",
+    "reason": "not_in_table"
+  },
+  {
+    "id": 6,
+    "word": "teacher",
+    "status": "rejected",
+    "reason": "no_easier_synonym"
+  },
+  {
+    "id": 7,
+    "word": "library",
+    "status": "rejected",
+    "reason": "no_word_mean"
+  },
+  {
+    "id": 8,
+    "word": "kids",
+    "start": 320,
+    "end": 324,
+    "sent_index": 4,
+    "sense": "child.n.01",
+    "confidence": 0.2132542905600417,
+    "synonym": "children",
+    "syn_grade": 0,
+    "fit": 1.5547094345092773,
+    "impact": 0.019894828716939372,
+    "status": "ok"
+  },
+  {
+    "id": 9,
+    "word": "join",
+    "status": "rejected",
+    "reason": "low_confidence"
+  },
+  {
+    "id": 10,
+    "word": "meeting",
+    "status": "rejected",
+    "reason": "cannot_swap"
+  },
+  {
+    "id": 11,
+    "word": "computers",
+    "status": "rejected",
+    "reason": "cannot_swap"
+  },
+  {
+    "id": 12,
+    "word": "monitor",
+    "status": "rejected",
+    "reason": "cannot_swap"
+  },
+  {
+    "id": 13,
+    "word": "screen",
+    "status": "rejected",
+    "reason": "not_in_table"
+  },
+  {
+    "id": 14,
+    "word": "fuzzy",
+    "status": "rejected",
+    "reason": "low_confidence"
+  },
+  {
+    "id": 15,
+    "word": "kids",
+    "start": 492,
+    "end": 496,
+    "sent_index": 8,
+    "sense": "child.n.01",
+    "confidence": 0.27227469336066035,
+    "synonym": "children",
+    "syn_grade": 0,
+    "fit": -0.0016012191772460938,
+    "impact": 0.019894828716939372,
+    "status": "ok"
+  },
+  {
+    "id": 16,
+    "word": "fix",
+    "status": "rejected",
+    "reason": "not_in_table"
+  },
+  {
+    "id": 17,
+    "word": "machines",
+    "status": "rejected",
+    "reason": "cannot_swap"
+  },
+  {
+    "id": 18,
+    "word": "grew",
+    "status": "rejected",
+    "reason": "low_confidence"
+  },
+  {
+    "id": 19,
+    "word": "built",
+    "status": "rejected",
+    "reason": "low_confidence"
+  },
+  {
+    "id": 20,
+    "word": "meeting",
+    "status": "rejected",
+    "reason": "cannot_swap"
+  },
+  {
+    "id": 21,
+    "word": "smiled",
+    "status": "rejected",
+    "reason": "cannot_swap"
+  }
+]

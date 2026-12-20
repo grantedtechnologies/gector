@@ -1,0 +1,56 @@
+SPLIT LOG
+=========
+
+                          before     after
+estimated grade             5.13       3.3
+predicted Lexile           930.0     720.2
+mean sentence length       15.57      10.7
+mean word frequency        2.037     2.037
+sentences                      7        10
+in Grade 3 band            False      True
+
+FLOW METRICS
+------------
+                          before     after
+mean_length                15.57      10.7
+std_length                  3.02      4.47
+length_variety             0.194     0.418
+short_share                  0.0       0.2
+opener_share               0.429       0.3
+opener_run                     1         1
+connective_rate            0.714       0.3
+and_starts                     0         0
+
+Problems before: 
+  length_variety 0.194 < 0.3
+  opener_share 0.429 > 0.3
+
+Problems after: (none)
+
+Sentences split:             3
+Sentences skipped:           4
+
+SPLITS APPLIED
+--------------
+1. connector: and
+   original: By the end of the week, his strength had grown, and he could handle any trouble the wild threw at him.
+   new:      By the end of the week, his strength had grown. He could handle any trouble the wild threw at him.
+
+2. connector: and
+   original: Mike had always loved the wild, and he was excited to improve his survival skills.
+   new:      Mike had always loved the wild. He was excited to improve his survival skills.
+
+3. connector: but
+   original: The first day was tough, but Mike's spirit remained strong.
+   new:      The first day was tough. But Mike's spirit remained strong.
+
+SKIPPED SENTENCES
+-----------------
+  - [no split point] Mike arrived at the camp on Monday morning with his bag slung over his shoulder.
+  - [no split point] The camp leader, a firm man named Ed, taught the campers how to handle dangerous situations.
+  - [no split point] Mike learned to cast a fishing line into the lake and to build a shelter from stones.
+  - [failed verify: piece 2, ROOT='air' (NOUN)] The camp was deep in the forest, and the air smelled of pine and earth.
+
+WARNINGS
+--------
+  (none)

@@ -1,0 +1,36 @@
+ADJUSTMENT LOG
+==============
+
+Target: Grade 7 (6.5–7.5)
+Initial score: grade 9.09, Lexile 1159.9
+
+HEADROOM (each method all-out on the original passage)
+------------------------------------------------------
+                 split max      swap max
+grade                 7.39          8.94
+Lexile              1065.4        1151.7
+mean_sl              17.56         19.75
+mean_lf              1.936         1.952
+Lexile drop           94.5           8.2
+
+PLAN
+----
+needed drop:  114.9 Lexile
+split share:  94.5 Lexile
+swap share:   8.2 Lexile
+target_sl:    17.56
+target_lf:    1.953  (log only)
+shortfall:    12.2 Lexile
+
+RESULT
+------
+                  original   after split    after swap
+grade                 9.09          7.39          7.23
+Lexile              1159.9        1065.4        1057.2
+mean_sl              19.75         17.56         17.56
+mean_lf              1.936         1.936         1.952
+in band              False          True          True
+
+Splits applied: 1
+Swaps applied:  2
+Final status:   in band

@@ -1,0 +1,171 @@
+SWAP LOG
+========
+
+This run tried to lower the passage by swapping hard words
+for easier synonyms from synonyms.json. It stops when the
+whole-passage score is in the target band, or when the next
+swap would make the text too easy.
+
+Before: estimated grade 5.13 — still harder than Grade 3 (2.75–3.25), mean_log_freq=2.037
+After:  estimated grade 5.11 — still harder than Grade 3 (2.75–3.25), mean_log_freq=2.04
+
+Pass 1: 1 applied, 28 rejected, score 5.13 -> 5.11
+Pass 2: 0 applied, 0 rejected, score 5.11 -> 5.11
+Gray zone: 0 tried, 0 kept, 0 reverted
+
+We applied some swaps but the passage is still above the band.
+Either we ran out of safe swaps, or the next one would overshoot.
+
+SWAPS APPLIED
+-------------
+Sorted by confidence: how clearly we knew WHICH MEANING of
+the original word was in play (top sense minus second sense).
+impact = log-frequency(synonym) - log-frequency(original);
+higher usually means the replacement is more common / easier.
+fit = masked-LM log-prob of the synonym minus the original;
+near 0 or positive means it still sounds natural in context.
+
+1. 'stones'  ->  'rocks'
+   sentence: Mike learned to cast a fishing line into the lake and to build a shelter from stones.
+   meaning (WordNet synset): rock.n.01
+   pass: 1   confidence: 0.202   impact: 0.227   fit: 1.734   synonym grade: 2   full_fix: True   source: synonym   provisional: False
+   grade after: 5.11  mean_log_freq after: 2.04
+
+REJECTED CANDIDATES
+-------------------
+  [pass 1] 'arrived'  in: Mike arrived at the camp on Monday morning with his bag slung over his shoulder.
+    poor_fit: easier synonyms existed, but none passed MIN_FIT / MIN_IMPACT in this sentence
+    sense: arrive.v.01
+    tried 'got' (grade 0, fit -9.51, synonym)
+    tried 'came' (grade 0, fit -5.89, synonym)
+
+  [pass 1] 'camp'  in: Mike arrived at the camp on Monday morning with his bag slung over his shoulder.
+    low_confidence: the top meaning did not beat the runner-up by enough (MARGIN), so we refused to guess
+    tried: (none — stopped before synonym scoring)
+
+  [pass 1] 'bag'  in: Mike arrived at the camp on Monday morning with his bag slung over his shoulder.
+    cannot_swap: this sense is not swap-eligible (blocked, too few example sentences, or no synonyms at build time)
+    sense: bag.n.01
+    tried: (none — stopped before synonym scoring)
+
+  [pass 1] 'slung'  in: Mike arrived at the camp on Monday morning with his bag slung over his shoulder.
+    low_confidence: the top meaning did not beat the runner-up by enough (MARGIN), so we refused to guess
+    tried: (none — stopped before synonym scoring)
+
+  [pass 1] 'shoulder'  in: Mike arrived at the camp on Monday morning with his bag slung over his shoulder.
+    cannot_swap: this sense is not swap-eligible (blocked, too few example sentences, or no synonyms at build time)
+    sense: shoulder.n.01
+    tried: (none — stopped before synonym scoring)
+
+  [pass 1] 'camp'  in: The camp was deep in the forest, and the air smelled of pine and earth.
+    low_confidence: the top meaning did not beat the runner-up by enough (MARGIN), so we refused to guess
+    tried: (none — stopped before synonym scoring)
+
+  [pass 1] 'forest'  in: The camp was deep in the forest, and the air smelled of pine and earth.
+    no_easier_synonym: the chosen sense has no synonym easier than this word's own grade
+    sense: forest.n.02+forest.n.01
+    tried: (none — stopped before synonym scoring)
+
+  [pass 1] 'smelled'  in: The camp was deep in the forest, and the air smelled of pine and earth.
+    cannot_swap: this sense is not swap-eligible (blocked, too few example sentences, or no synonyms at build time)
+    sense: smell.v.02
+    tried: (none — stopped before synonym scoring)
+
+  [pass 1] 'pine'  in: The camp was deep in the forest, and the air smelled of pine and earth.
+    cannot_swap: this sense is not swap-eligible (blocked, too few example sentences, or no synonyms at build time)
+    sense: pine.n.01
+    tried: (none — stopped before synonym scoring)
+
+  [pass 1] 'wild'  in: Mike had always loved the wild, and he was excited to improve his survival skills.
+    low_confidence: the top meaning did not beat the runner-up by enough (MARGIN), so we refused to guess
+    tried: (none — stopped before synonym scoring)
+
+  [pass 1] 'excited'  in: Mike had always loved the wild, and he was excited to improve his survival skills.
+    cannot_swap: this sense is not swap-eligible (blocked, too few example sentences, or no synonyms at build time)
+    sense: excited.a.02
+    tried: (none — stopped before synonym scoring)
+
+  [pass 1] 'improve'  in: Mike had always loved the wild, and he was excited to improve his survival skills.
+    poor_fit: easier synonyms existed, but none passed MIN_FIT / MIN_IMPACT in this sentence
+    sense: better.v.02
+    tried 'better' (grade 0, fit -7.69, synonym)
+    tried 'change' (grade 0, fit -5.11, neighbor)
+
+  [pass 1] 'survival'  in: Mike had always loved the wild, and he was excited to improve his survival skills.
+    cannot_swap: this sense is not swap-eligible (blocked, too few example sentences, or no synonyms at build time)
+    sense: survival.n.02
+    tried: (none — stopped before synonym scoring)
+
+  [pass 1] 'skills'  in: Mike had always loved the wild, and he was excited to improve his survival skills.
+    poor_fit: easier synonyms existed, but none passed MIN_FIT / MIN_IMPACT in this sentence
+    sense: skill.n.02
+    tried 'sciences' (grade 1, fit -10.25, synonym)
+
+  [pass 1] 'camp'  in: The camp leader, a firm man named Ed, taught the campers how to handle dangerous situations.
+    cannot_swap: this sense is not swap-eligible (blocked, too few example sentences, or no synonyms at build time)
+    sense: camp.n.03
+    tried: (none — stopped before synonym scoring)
+
+  [pass 1] 'firm'  in: The camp leader, a firm man named Ed, taught the campers how to handle dangerous situations.
+    low_confidence: the top meaning did not beat the runner-up by enough (MARGIN), so we refused to guess
+    tried: (none — stopped before synonym scoring)
+
+  [pass 1] 'taught'  in: The camp leader, a firm man named Ed, taught the campers how to handle dangerous situations.
+    poor_fit: easier synonyms existed, but none passed MIN_FIT / MIN_IMPACT in this sentence
+    sense: teach.v.01
+    tried 'learned' (grade 1, fit -6.09, synonym)
+
+  [pass 1] 'campers'  in: The camp leader, a firm man named Ed, taught the campers how to handle dangerous situations.
+    no_vectors: matching senses exist, but none have a usable stored vector
+    tried: (none — stopped before synonym scoring)
+
+  [pass 1] 'handle'  in: The camp leader, a firm man named Ed, taught the campers how to handle dangerous situations.
+    poor_fit: easier synonyms existed, but none passed MIN_FIT / MIN_IMPACT in this sentence
+    sense: manage.v.02
+    tried 'deal' (grade 0, fit -6.16, synonym)
+    tried 'care' (grade 0, fit -13.03, synonym)
+    tried 'control' (grade 0, fit -5.81, neighbor)
+
+  [pass 1] 'dangerous'  in: The camp leader, a firm man named Ed, taught the campers how to handle dangerous situations.
+    no_easier_synonym: the chosen sense has no synonym easier than this word's own grade
+    sense: dangerous.a.01
+    tried: (none — stopped before synonym scoring)
+
+  [pass 1] 'cast'  in: Mike learned to cast a fishing line into the lake and to build a shelter from stones.
+    no_easier_synonym: the chosen sense has no synonym easier than this word's own grade
+    sense: roll.v.12+project.v.10+frame.v.04
+    tried: (none — stopped before synonym scoring)
+
+  [pass 1] 'shelter'  in: Mike learned to cast a fishing line into the lake and to build a shelter from stones.
+    low_confidence: the top meaning did not beat the runner-up by enough (MARGIN), so we refused to guess
+    tried: (none — stopped before synonym scoring)
+
+  [pass 1] 'tough'  in: The first day was tough, but Mike's spirit remained strong.
+    no_easier_synonym: the chosen sense has no synonym easier than this word's own grade
+    sense: rugged.s.02+bad.s.02
+    tried: (none — stopped before synonym scoring)
+
+  [pass 1] 'spirit'  in: The first day was tough, but Mike's spirit remained strong.
+    cannot_swap: this sense is not swap-eligible (blocked, too few example sentences, or no synonyms at build time)
+    sense: spirit.n.03
+    tried: (none — stopped before synonym scoring)
+
+  [pass 1] 'strength'  in: By the end of the week, his strength had grown, and he could handle any trouble the wild threw at him.
+    cannot_swap: this sense is not swap-eligible (blocked, too few example sentences, or no synonyms at build time)
+    sense: strength.n.01
+    tried: (none — stopped before synonym scoring)
+
+  [pass 1] 'handle'  in: By the end of the week, his strength had grown, and he could handle any trouble the wild threw at him.
+    poor_fit: easier synonyms existed, but none passed MIN_FIT / MIN_IMPACT in this sentence
+    sense: manage.v.02
+    tried 'deal' (grade 0, fit -3.82, synonym)
+    tried 'care' (grade 0, fit -11.46, synonym)
+    tried 'control' (grade 0, fit -5.11, neighbor)
+
+  [pass 1] 'trouble'  in: By the end of the week, his strength had grown, and he could handle any trouble the wild threw at him.
+    low_confidence: the top meaning did not beat the runner-up by enough (MARGIN), so we refused to guess
+    tried: (none — stopped before synonym scoring)
+
+  [pass 1] 'wild'  in: By the end of the week, his strength had grown, and he could handle any trouble the wild threw at him.
+    low_confidence: the top meaning did not beat the runner-up by enough (MARGIN), so we refused to guess
+    tried: (none — stopped before synonym scoring)

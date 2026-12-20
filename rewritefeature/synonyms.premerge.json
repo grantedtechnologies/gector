@@ -1,0 +1,1887 @@
+{
+  "commence": {
+    "WordGrade": 12,
+    "Senses": [
+      {
+        "VectorRow": 0,
+        "VectorSource": "sentences",
+        "Synset": "get_down.v.07",
+        "POS": "v",
+        "Definition": "take the first step or steps in carrying out an action",
+        "Synonyms": {
+          "0": [
+            "get",
+            "start"
+          ],
+          "3": [
+            "begin"
+          ]
+        },
+        "NumSentences": 20,
+        "CanSwap": true
+      },
+      {
+        "VectorRow": 1,
+        "VectorSource": "sentences",
+        "Synset": "begin.v.03",
+        "POS": "v",
+        "Definition": "set in motion, cause to start",
+        "Synonyms": {
+          "0": [
+            "start"
+          ],
+          "3": [
+            "begin"
+          ]
+        },
+        "NumSentences": 20,
+        "CanSwap": true
+      },
+      {
+        "VectorRow": 2,
+        "VectorSource": "sentences",
+        "Synset": "start.v.06",
+        "POS": "v",
+        "Definition": "get off the ground",
+        "Synonyms": {
+          "0": [
+            "start"
+          ]
+        },
+        "NumSentences": 20,
+        "CanSwap": true
+      }
+    ]
+  },
+  "observe": {
+    "WordGrade": 9,
+    "Senses": [
+      {
+        "VectorRow": 3,
+        "VectorSource": "sentences",
+        "Synset": "detect.v.01",
+        "POS": "v",
+        "Definition": "discover or determine the existence, presence, or fact of",
+        "Synonyms": {
+          "0": [
+            "find"
+          ],
+          "3": [
+            "notice"
+          ],
+          "7": [
+            "discover"
+          ],
+          "9": [
+            "detect"
+          ]
+        },
+        "NumSentences": 20,
+        "CanSwap": true
+      },
+      {
+        "VectorRow": 4,
+        "VectorSource": "sentences",
+        "Synset": "note.v.01",
+        "POS": "v",
+        "Definition": "make mention of",
+        "Synonyms": {
+          "2": [
+            "note"
+          ],
+          "4": [
+            "mention"
+          ],
+          "12": [
+            "remark"
+          ]
+        },
+        "NumSentences": 20,
+        "CanSwap": true
+      },
+      {
+        "VectorRow": 5,
+        "VectorSource": "sentences",
+        "Synset": "note.v.03",
+        "POS": "v",
+        "Definition": "observe with care or pay close attention to",
+        "Synonyms": {
+          "2": [
+            "note"
+          ]
+        },
+        "NumSentences": 20,
+        "CanSwap": true
+      },
+      {
+        "VectorRow": 6,
+        "VectorSource": "sentences",
+        "Synset": "observe.v.04",
+        "POS": "v",
+        "Definition": "watch attentively",
+        "Synonyms": {},
+        "NumSentences": 9,
+        "CanSwap": false
+      },
+      {
+        "VectorRow": 7,
+        "VectorSource": "sentences",
+        "Synset": "respect.v.02",
+        "POS": "v",
+        "Definition": "show respect towards",
+        "Synonyms": {
+          "2": [
+            "respect"
+          ],
+          "5": [
+            "honor"
+          ],
+          "7": [
+            "honour"
+          ]
+        },
+        "NumSentences": 12,
+        "CanSwap": true
+      },
+      {
+        "VectorRow": 8,
+        "VectorSource": "sentences",
+        "Synset": "observe.v.06",
+        "POS": "v",
+        "Definition": "behave as expected during of holidays or rites",
+        "Synonyms": {
+          "0": [
+            "keep"
+          ],
+          "6": [
+            "celebrate"
+          ]
+        },
+        "NumSentences": 19,
+        "CanSwap": true
+      },
+      {
+        "VectorRow": 9,
+        "VectorSource": "sentences",
+        "Synset": "watch.v.02",
+        "POS": "v",
+        "Definition": "follow with the eyes or the mind",
+        "Synonyms": {
+          "0": [
+            "watch"
+          ],
+          "1": [
+            "follow"
+          ]
+        },
+        "NumSentences": 20,
+        "CanSwap": true
+      },
+      {
+        "VectorRow": 10,
+        "VectorSource": "sentences",
+        "Synset": "observe.v.08",
+        "POS": "v",
+        "Definition": "stick to correctly or closely",
+        "Synonyms": {
+          "0": [
+            "keep"
+          ],
+          "5": [
+            "maintain"
+          ]
+        },
+        "NumSentences": 13,
+        "CanSwap": true
+      },
+      {
+        "VectorRow": 11,
+        "VectorSource": "sentences",
+        "Synset": "observe.v.09",
+        "POS": "v",
+        "Definition": "conform one's action or practice to",
+        "Synonyms": {
+          "0": [
+            "keep"
+          ]
+        },
+        "NumSentences": 11,
+        "CanSwap": true
+      }
+    ]
+  },
+  "silent": {
+    "WordGrade": 6,
+    "Senses": [
+      {
+        "VectorRow": 12,
+        "VectorSource": "sentences",
+        "Synset": "silent.s.01",
+        "POS": "s",
+        "Definition": "marked by absence of sound",
+        "Synonyms": {
+          "0": [
+            "still"
+          ]
+        },
+        "NumSentences": 20,
+        "CanSwap": true
+      },
+      {
+        "VectorRow": 13,
+        "VectorSource": "sentences",
+        "Synset": "mum.s.01",
+        "POS": "s",
+        "Definition": "failing to speak or communicate etc when expected to",
+        "Synonyms": {
+          "7": [
+            "mum"
+          ]
+        },
+        "NumSentences": 7,
+        "CanSwap": true
+      },
+      {
+        "VectorRow": 14,
+        "VectorSource": "sentences",
+        "Synset": "silent.s.03",
+        "POS": "s",
+        "Definition": "implied by or inferred from actions or statements",
+        "Synonyms": {
+          "0": [
+            "understood"
+          ],
+          "12": [
+            "tacit"
+          ]
+        },
+        "NumSentences": 4,
+        "CanSwap": false
+      },
+      {
+        "VectorRow": 15,
+        "VectorSource": "sentences",
+        "Synset": "silent.s.04",
+        "POS": "s",
+        "Definition": "not made to sound",
+        "Synonyms": {},
+        "NumSentences": 3,
+        "CanSwap": false
+      },
+      {
+        "VectorRow": 16,
+        "VectorSource": "sentences",
+        "Synset": "silent.s.05",
+        "POS": "s",
+        "Definition": "having a frequency below or above the range of human audibility",
+        "Synonyms": {},
+        "NumSentences": 2,
+        "CanSwap": false
+      },
+      {
+        "VectorRow": 17,
+        "VectorSource": "definition",
+        "Synset": "dumb.s.04",
+        "POS": "s",
+        "Definition": "unable to speak because of hereditary deafness",
+        "Synonyms": {
+          "6": [
+            "dumb"
+          ],
+          "12": [
+            "mute"
+          ]
+        },
+        "NumSentences": 1,
+        "CanSwap": false
+      }
+    ]
+  },
+  "locate": {
+    "WordGrade": 10,
+    "Senses": [
+      {
+        "VectorRow": 18,
+        "VectorSource": "sentences",
+        "Synset": "locate.v.01",
+        "POS": "v",
+        "Definition": "discover the location of; determine the place of; find by searching or examining",
+        "Synonyms": {},
+        "NumSentences": 20,
+        "CanSwap": false
+      },
+      {
+        "VectorRow": 19,
+        "VectorSource": "sentences",
+        "Synset": "situate.v.01",
+        "POS": "v",
+        "Definition": "determine or indicate the place, site, or limits of, as if by an instrument or by a survey",
+        "Synonyms": {
+          "12": [
+            "situate"
+          ]
+        },
+        "NumSentences": 17,
+        "CanSwap": true
+      },
+      {
+        "VectorRow": 20,
+        "VectorSource": "sentences",
+        "Synset": "locate.v.03",
+        "POS": "v",
+        "Definition": "assign a location to",
+        "Synonyms": {
+          "0": [
+            "place",
+            "site"
+          ]
+        },
+        "NumSentences": 9,
+        "CanSwap": true
+      },
+      {
+        "VectorRow": 21,
+        "VectorSource": "sentences",
+        "Synset": "settle.v.04",
+        "POS": "v",
+        "Definition": "take up residence and become established",
+        "Synonyms": {
+          "7": [
+            "settle"
+          ]
+        },
+        "NumSentences": 12,
+        "CanSwap": true
+      }
+    ]
+  },
+  "examine": {
+    "WordGrade": 8,
+    "Senses": [
+      {
+        "VectorRow": 22,
+        "VectorSource": "sentences",
+        "Synset": "analyze.v.01",
+        "POS": "v",
+        "Definition": "consider in detail and subject to an analysis in order to discover essential features or meaning",
+        "Synonyms": {
+          "0": [
+            "study"
+          ],
+          "10": [
+            "canvass",
+            "canvas"
+          ],
+          "11": [
+            "analyze"
+          ],
+          "12": [
+            "analyse"
+          ]
+        },
+        "NumSentences": 20,
+        "CanSwap": true
+      },
+      {
+        "VectorRow": 23,
+        "VectorSource": "sentences",
+        "Synset": "examine.v.02",
+        "POS": "v",
+        "Definition": "observe, check out, and look over carefully or inspect",
+        "Synonyms": {
+          "0": [
+            "see"
+          ]
+        },
+        "NumSentences": 13,
+        "CanSwap": true
+      },
+      {
+        "VectorRow": 24,
+        "VectorSource": "sentences",
+        "Synset": "probe.v.01",
+        "POS": "v",
+        "Definition": "question or examine thoroughly and closely",
+        "Synonyms": {
+          "10": [
+            "probe"
+          ]
+        },
+        "NumSentences": 11,
+        "CanSwap": true
+      },
+      {
+        "VectorRow": 25,
+        "VectorSource": "sentences",
+        "Synset": "examine.v.04",
+        "POS": "v",
+        "Definition": "question closely",
+        "Synonyms": {},
+        "NumSentences": 3,
+        "CanSwap": false
+      },
+      {
+        "VectorRow": 26,
+        "VectorSource": "sentences",
+        "Synset": "test.v.01",
+        "POS": "v",
+        "Definition": "put to the test, as for its quality, or give experimental use to",
+        "Synonyms": {
+          "0": [
+            "try"
+          ],
+          "1": [
+            "test"
+          ],
+          "4": [
+            "prove"
+          ],
+          "8": [
+            "essay"
+          ]
+        },
+        "NumSentences": 20,
+        "CanSwap": true
+      }
+    ]
+  },
+  "physician": {
+    "WordGrade": 8,
+    "Senses": [
+      {
+        "VectorRow": null,
+        "VectorSource": null,
+        "Synset": "doctor.n.01",
+        "POS": "n",
+        "Definition": "a licensed medical practitioner",
+        "Synonyms": {
+          "3": [
+            "doctor"
+          ],
+          "7": [
+            "doc"
+          ],
+          "12": [
+            "medico"
+          ]
+        },
+        "NumSentences": 0,
+        "CanSwap": false
+      }
+    ]
+  },
+  "assist": {
+    "WordGrade": 7,
+    "Senses": [
+      {
+        "VectorRow": 27,
+        "VectorSource": "sentences",
+        "Synset": "aid.n.02",
+        "POS": "n",
+        "Definition": "the activity of contributing to the fulfillment of a need or furtherance of an effort or purpose",
+        "Synonyms": {
+          "0": [
+            "help"
+          ],
+          "4": [
+            "aid"
+          ],
+          "5": [
+            "assistance"
+          ]
+        },
+        "NumSentences": 20,
+        "CanSwap": true
+      },
+      {
+        "VectorRow": 28,
+        "VectorSource": "sentences",
+        "Synset": "assist.n.02",
+        "POS": "n",
+        "Definition": "(sports) the act of enabling another player to make a good play",
+        "Synonyms": {},
+        "NumSentences": 2,
+        "CanSwap": false
+      },
+      {
+        "VectorRow": 29,
+        "VectorSource": "sentences",
+        "Synset": "help.v.01",
+        "POS": "v",
+        "Definition": "give help or assistance; be of service",
+        "Synonyms": {
+          "0": [
+            "help"
+          ],
+          "4": [
+            "aid"
+          ]
+        },
+        "NumSentences": 20,
+        "CanSwap": true
+      },
+      {
+        "VectorRow": 30,
+        "VectorSource": "sentences",
+        "Synset": "assist.v.02",
+        "POS": "v",
+        "Definition": "act as an assistant in a subordinate or supportive function",
+        "Synonyms": {},
+        "NumSentences": 4,
+        "CanSwap": false
+      },
+      {
+        "VectorRow": 31,
+        "VectorSource": "sentences",
+        "Synset": "serve.v.10",
+        "POS": "v",
+        "Definition": "work for or be a servant to",
+        "Synonyms": {
+          "3": [
+            "serve"
+          ],
+          "6": [
+            "attend"
+          ]
+        },
+        "NumSentences": 10,
+        "CanSwap": true
+      }
+    ]
+  },
+  "possess": {
+    "WordGrade": 10,
+    "Senses": [
+      {
+        "VectorRow": 32,
+        "VectorSource": "sentences",
+        "Synset": "possess.v.01",
+        "POS": "v",
+        "Definition": "have as an attribute, knowledge, or skill",
+        "Synonyms": {},
+        "NumSentences": 20,
+        "CanSwap": false
+      },
+      {
+        "VectorRow": 33,
+        "VectorSource": "sentences",
+        "Synset": "own.v.01",
+        "POS": "v",
+        "Definition": "have ownership or possession of",
+        "Synonyms": {
+          "0": [
+            "own",
+            "have"
+          ]
+        },
+        "NumSentences": 20,
+        "CanSwap": true
+      },
+      {
+        "VectorRow": 34,
+        "VectorSource": "sentences",
+        "Synset": "possess.v.03",
+        "POS": "v",
+        "Definition": "enter into and control, as of emotions or ideas",
+        "Synonyms": {},
+        "NumSentences": 3,
+        "CanSwap": false
+      }
+    ]
+  },
+  "infant": {
+    "WordGrade": 10,
+    "Senses": [
+      {
+        "VectorRow": null,
+        "VectorSource": null,
+        "Synset": "baby.n.01",
+        "POS": "n",
+        "Definition": "a very young child (birth to 1 year) who has not yet begun to walk or talk",
+        "Synonyms": {
+          "0": [
+            "baby"
+          ],
+          "9": [
+            "babe"
+          ]
+        },
+        "NumSentences": 0,
+        "CanSwap": false
+      }
+    ]
+  },
+  "depart": {
+    "WordGrade": 12,
+    "Senses": [
+      {
+        "VectorRow": 35,
+        "VectorSource": "sentences",
+        "Synset": "go.v.03",
+        "POS": "v",
+        "Definition": "move away from a place into another direction",
+        "Synonyms": {
+          "0": [
+            "go"
+          ]
+        },
+        "NumSentences": 20,
+        "CanSwap": true
+      },
+      {
+        "VectorRow": 36,
+        "VectorSource": "sentences",
+        "Synset": "deviate.v.02",
+        "POS": "v",
+        "Definition": "be at variance with; be out of line with",
+        "Synonyms": {
+          "8": [
+            "vary"
+          ],
+          "12": [
+            "deviate",
+            "diverge"
+          ]
+        },
+        "NumSentences": 20,
+        "CanSwap": true
+      },
+      {
+        "VectorRow": 37,
+        "VectorSource": "sentences",
+        "Synset": "depart.v.03",
+        "POS": "v",
+        "Definition": "leave",
+        "Synonyms": {
+          "0": [
+            "part",
+            "start"
+          ]
+        },
+        "NumSentences": 20,
+        "CanSwap": true
+      },
+      {
+        "VectorRow": 38,
+        "VectorSource": "sentences",
+        "Synset": "depart.v.04",
+        "POS": "v",
+        "Definition": "go away or leave",
+        "Synonyms": {
+          "6": [
+            "quit"
+          ]
+        },
+        "NumSentences": 4,
+        "CanSwap": false
+      },
+      {
+        "VectorRow": 39,
+        "VectorSource": "sentences",
+        "Synset": "leave.v.08",
+        "POS": "v",
+        "Definition": "remove oneself from an association with or participation in",
+        "Synonyms": {
+          "0": [
+            "leave"
+          ]
+        },
+        "NumSentences": 19,
+        "CanSwap": true
+      },
+      {
+        "VectorRow": 40,
+        "VectorSource": "sentences",
+        "Synset": "sidetrack.v.01",
+        "POS": "v",
+        "Definition": "wander from a direct or straight course",
+        "Synonyms": {
+          "12": [
+            "digress"
+          ]
+        },
+        "NumSentences": 2,
+        "CanSwap": false
+      }
+    ]
+  },
+  "construct": {
+    "WordGrade": 10,
+    "Senses": [
+      {
+        "VectorRow": 41,
+        "VectorSource": "sentences",
+        "Synset": "concept.n.01",
+        "POS": "n",
+        "Definition": "an abstract or general idea inferred or derived from specific instances",
+        "Synonyms": {
+          "4": [
+            "concept"
+          ],
+          "12": [
+            "conception"
+          ]
+        },
+        "NumSentences": 19,
+        "CanSwap": true
+      },
+      {
+        "VectorRow": 42,
+        "VectorSource": "sentences",
+        "Synset": "construct.v.01",
+        "POS": "v",
+        "Definition": "make by combining materials and parts",
+        "Synonyms": {
+          "0": [
+            "make"
+          ],
+          "2": [
+            "build"
+          ]
+        },
+        "NumSentences": 20,
+        "CanSwap": true
+      },
+      {
+        "VectorRow": 43,
+        "VectorSource": "sentences",
+        "Synset": "manufacture.v.01",
+        "POS": "v",
+        "Definition": "put together out of artificial or natural components or parts; ; ; He manufactured a popular cereal\"",
+        "Synonyms": {
+          "10": [
+            "manufacture"
+          ],
+          "12": [
+            "fabricate"
+          ]
+        },
+        "NumSentences": 10,
+        "CanSwap": true
+      },
+      {
+        "VectorRow": 44,
+        "VectorSource": "sentences",
+        "Synset": "construct.v.03",
+        "POS": "v",
+        "Definition": "draw with suitable instruments and under specified conditions",
+        "Synonyms": {},
+        "NumSentences": 3,
+        "CanSwap": false
+      },
+      {
+        "VectorRow": 45,
+        "VectorSource": "sentences",
+        "Synset": "construct.v.04",
+        "POS": "v",
+        "Definition": "create by linking linguistic units",
+        "Synonyms": {},
+        "NumSentences": 3,
+        "CanSwap": false
+      },
+      {
+        "VectorRow": 46,
+        "VectorSource": "sentences",
+        "Synset": "construct.v.05",
+        "POS": "v",
+        "Definition": "create by organizing and linking ideas, arguments, or concepts",
+        "Synonyms": {},
+        "NumSentences": 3,
+        "CanSwap": false
+      },
+      {
+        "VectorRow": 47,
+        "VectorSource": "sentences",
+        "Synset": "reconstruct.v.01",
+        "POS": "v",
+        "Definition": "reassemble mentally",
+        "Synonyms": {
+          "12": [
+            "reconstruct",
+            "retrace"
+          ]
+        },
+        "NumSentences": 4,
+        "CanSwap": false
+      }
+    ]
+  },
+  "residence": {
+    "WordGrade": 7,
+    "Senses": [
+      {
+        "VectorRow": 48,
+        "VectorSource": "sentences",
+        "Synset": "residence.n.01",
+        "POS": "n",
+        "Definition": "any address at which you dwell more than temporarily",
+        "Synonyms": {
+          "12": [
+            "abode"
+          ]
+        },
+        "NumSentences": 12,
+        "CanSwap": true
+      },
+      {
+        "VectorRow": 49,
+        "VectorSource": "sentences",
+        "Synset": "residence.n.02",
+        "POS": "n",
+        "Definition": "the official house or establishment of an important person (as a sovereign or president)",
+        "Synonyms": {},
+        "NumSentences": 3,
+        "CanSwap": false
+      },
+      {
+        "VectorRow": 50,
+        "VectorSource": "sentences",
+        "Synset": "residency.n.01",
+        "POS": "n",
+        "Definition": "the act of dwelling in a place",
+        "Synonyms": {
+          "12": [
+            "residency"
+          ]
+        },
+        "NumSentences": 3,
+        "CanSwap": false
+      },
+      {
+        "VectorRow": 51,
+        "VectorSource": "sentences",
+        "Synset": "mansion.n.02",
+        "POS": "n",
+        "Definition": "a large and imposing house",
+        "Synonyms": {
+          "3": [
+            "hall"
+          ],
+          "10": [
+            "mansion"
+          ],
+          "12": [
+            "manse"
+          ]
+        },
+        "NumSentences": 3,
+        "CanSwap": false
+      }
+    ]
+  },
+  "frequently": {
+    "WordGrade": 6,
+    "Senses": [
+      {
+        "VectorRow": null,
+        "VectorSource": null,
+        "Synset": "frequently.r.01",
+        "POS": "r",
+        "Definition": "many times at short intervals",
+        "Synonyms": {
+          "0": [
+            "often"
+          ],
+          "12": [
+            "oftentimes",
+            "oft"
+          ]
+        },
+        "NumSentences": 0,
+        "CanSwap": false
+      }
+    ]
+  },
+  "inquire": {
+    "WordGrade": 12,
+    "Senses": [
+      {
+        "VectorRow": 52,
+        "VectorSource": "sentences",
+        "Synset": "ask.v.01",
+        "POS": "v",
+        "Definition": "inquire about",
+        "Synonyms": {
+          "0": [
+            "ask"
+          ],
+          "12": [
+            "enquire"
+          ]
+        },
+        "NumSentences": 20,
+        "CanSwap": true
+      },
+      {
+        "VectorRow": 53,
+        "VectorSource": "sentences",
+        "Synset": "wonder.v.01",
+        "POS": "v",
+        "Definition": "have a wish or desire to know something",
+        "Synonyms": {
+          "3": [
+            "wonder"
+          ],
+          "12": [
+            "enquire"
+          ]
+        },
+        "NumSentences": 20,
+        "CanSwap": true
+      },
+      {
+        "VectorRow": 54,
+        "VectorSource": "sentences",
+        "Synset": "investigate.v.02",
+        "POS": "v",
+        "Definition": "conduct an inquiry or investigation of",
+        "Synonyms": {
+          "7": [
+            "investigate"
+          ],
+          "12": [
+            "enquire"
+          ]
+        },
+        "NumSentences": 13,
+        "CanSwap": true
+      }
+    ]
+  },
+  "permit": {
+    "WordGrade": 8,
+    "Senses": [
+      {
+        "VectorRow": 55,
+        "VectorSource": "sentences",
+        "Synset": "license.n.01",
+        "POS": "n",
+        "Definition": "a legal document giving official permission to do something",
+        "Synonyms": {
+          "6": [
+            "license"
+          ],
+          "10": [
+            "licence"
+          ]
+        },
+        "NumSentences": 9,
+        "CanSwap": true
+      },
+      {
+        "VectorRow": 56,
+        "VectorSource": "sentences",
+        "Synset": "license.n.04",
+        "POS": "n",
+        "Definition": "the act of giving a formal (usually written) authorization",
+        "Synonyms": {
+          "6": [
+            "license",
+            "permission"
+          ]
+        },
+        "NumSentences": 3,
+        "CanSwap": false
+      },
+      {
+        "VectorRow": 57,
+        "VectorSource": "definition",
+        "Synset": "permit.n.03",
+        "POS": "n",
+        "Definition": "large game fish; found in waters of the West Indies",
+        "Synonyms": {},
+        "NumSentences": 1,
+        "CanSwap": false
+      },
+      {
+        "VectorRow": 58,
+        "VectorSource": "sentences",
+        "Synset": "permit.v.01",
+        "POS": "v",
+        "Definition": "consent to, give permission",
+        "Synonyms": {
+          "0": [
+            "let"
+          ],
+          "2": [
+            "allow"
+          ],
+          "12": [
+            "countenance"
+          ]
+        },
+        "NumSentences": 20,
+        "CanSwap": true
+      },
+      {
+        "VectorRow": 59,
+        "VectorSource": "sentences",
+        "Synset": "let.v.01",
+        "POS": "v",
+        "Definition": "make it possible through a specific action or lack of action for something to happen",
+        "Synonyms": {
+          "0": [
+            "let"
+          ],
+          "2": [
+            "allow"
+          ]
+        },
+        "NumSentences": 20,
+        "CanSwap": true
+      },
+      {
+        "VectorRow": 60,
+        "VectorSource": "sentences",
+        "Synset": "allow.v.10",
+        "POS": "v",
+        "Definition": "allow the presence of or allow (an activity) without opposing or prohibiting",
+        "Synonyms": {
+          "2": [
+            "allow"
+          ],
+          "11": [
+            "tolerate"
+          ]
+        },
+        "NumSentences": 3,
+        "CanSwap": false
+      }
+    ]
+  },
+  "obtain": {
+    "WordGrade": 7,
+    "Senses": [
+      {
+        "VectorRow": 61,
+        "VectorSource": "sentences",
+        "Synset": "obtain.v.01",
+        "POS": "v",
+        "Definition": "come into possession of",
+        "Synonyms": {},
+        "NumSentences": 20,
+        "CanSwap": false
+      },
+      {
+        "VectorRow": 62,
+        "VectorSource": "sentences",
+        "Synset": "receive.v.02",
+        "POS": "v",
+        "Definition": "receive a specified treatment (abstract)",
+        "Synonyms": {
+          "0": [
+            "get",
+            "find"
+          ],
+          "3": [
+            "receive"
+          ],
+          "12": [
+            "incur"
+          ]
+        },
+        "NumSentences": 20,
+        "CanSwap": true
+      },
+      {
+        "VectorRow": 63,
+        "VectorSource": "sentences",
+        "Synset": "prevail.v.02",
+        "POS": "v",
+        "Definition": "be valid, applicable, or true",
+        "Synonyms": {
+          "1": [
+            "hold"
+          ],
+          "12": [
+            "prevail"
+          ]
+        },
+        "NumSentences": 9,
+        "CanSwap": true
+      }
+    ]
+  },
+  "utilize": {
+    "WordGrade": 12,
+    "Senses": [
+      {
+        "VectorRow": 64,
+        "VectorSource": "sentences",
+        "Synset": "use.v.01",
+        "POS": "v",
+        "Definition": "put into service; make work or employ for a particular purpose or for its inherent or natural purpose",
+        "Synonyms": {
+          "0": [
+            "use"
+          ],
+          "4": [
+            "apply"
+          ],
+          "10": [
+            "employ"
+          ],
+          "12": [
+            "utilise"
+          ]
+        },
+        "NumSentences": 20,
+        "CanSwap": true
+      },
+      {
+        "VectorRow": 65,
+        "VectorSource": "definition",
+        "Synset": "utilize.v.02",
+        "POS": "v",
+        "Definition": "convert (from an investment trust to a unit trust)",
+        "Synonyms": {},
+        "NumSentences": 1,
+        "CanSwap": false
+      }
+    ]
+  },
+  "discover": {
+    "WordGrade": 7,
+    "Senses": [
+      {
+        "VectorRow": 66,
+        "VectorSource": "sentences",
+        "Synset": "detect.v.01",
+        "POS": "v",
+        "Definition": "discover or determine the existence, presence, or fact of",
+        "Synonyms": {
+          "0": [
+            "find"
+          ],
+          "3": [
+            "notice"
+          ],
+          "9": [
+            "detect",
+            "observe"
+          ]
+        },
+        "NumSentences": 20,
+        "CanSwap": true
+      },
+      {
+        "VectorRow": 67,
+        "VectorSource": "sentences",
+        "Synset": "learn.v.02",
+        "POS": "v",
+        "Definition": "get to know or become aware of, usually accidentally",
+        "Synonyms": {
+          "0": [
+            "hear",
+            "see"
+          ],
+          "1": [
+            "learn"
+          ]
+        },
+        "NumSentences": 20,
+        "CanSwap": true
+      },
+      {
+        "VectorRow": 68,
+        "VectorSource": "sentences",
+        "Synset": "discover.v.03",
+        "POS": "v",
+        "Definition": "make a discovery, make a new finding",
+        "Synonyms": {
+          "0": [
+            "find"
+          ]
+        },
+        "NumSentences": 20,
+        "CanSwap": true
+      },
+      {
+        "VectorRow": 69,
+        "VectorSource": "sentences",
+        "Synset": "discover.v.04",
+        "POS": "v",
+        "Definition": "make a discovery",
+        "Synonyms": {
+          "0": [
+            "find"
+          ]
+        },
+        "NumSentences": 20,
+        "CanSwap": true
+      },
+      {
+        "VectorRow": 70,
+        "VectorSource": "sentences",
+        "Synset": "fall_upon.v.01",
+        "POS": "v",
+        "Definition": "find unexpectedly",
+        "Synonyms": {
+          "5": [
+            "strike"
+          ],
+          "12": [
+            "attain"
+          ]
+        },
+        "NumSentences": 20,
+        "CanSwap": true
+      },
+      {
+        "VectorRow": 71,
+        "VectorSource": "sentences",
+        "Synset": "unwrap.v.02",
+        "POS": "v",
+        "Definition": "make known to the public information that was previously known only to a few people or that was meant to be kept a secret",
+        "Synonyms": {
+          "1": [
+            "break"
+          ],
+          "7": [
+            "reveal"
+          ],
+          "10": [
+            "expose"
+          ],
+          "11": [
+            "disclose"
+          ],
+          "12": [
+            "unwrap",
+            "divulge"
+          ]
+        },
+        "NumSentences": 20,
+        "CanSwap": true
+      },
+      {
+        "VectorRow": 72,
+        "VectorSource": "sentences",
+        "Synset": "discover.v.07",
+        "POS": "v",
+        "Definition": "see for the first time; make a discovery",
+        "Synonyms": {},
+        "NumSentences": 3,
+        "CanSwap": false
+      },
+      {
+        "VectorRow": 73,
+        "VectorSource": "sentences",
+        "Synset": "identify.v.05",
+        "POS": "v",
+        "Definition": "identify as in botany or biology, for example",
+        "Synonyms": {
+          "0": [
+            "name"
+          ],
+          "1": [
+            "key"
+          ],
+          "6": [
+            "identify",
+            "describe"
+          ],
+          "11": [
+            "distinguish"
+          ]
+        },
+        "NumSentences": 5,
+        "CanSwap": true
+      }
+    ]
+  },
+  "remainder": {
+    "WordGrade": 10,
+    "Senses": [
+      {
+        "VectorRow": 74,
+        "VectorSource": "sentences",
+        "Synset": "remainder.n.01",
+        "POS": "n",
+        "Definition": "something left after other parts have been taken away",
+        "Synonyms": {
+          "0": [
+            "rest"
+          ],
+          "4": [
+            "balance"
+          ],
+          "12": [
+            "residual",
+            "residue"
+          ]
+        },
+        "NumSentences": 20,
+        "CanSwap": true
+      },
+      {
+        "VectorRow": 75,
+        "VectorSource": "definition",
+        "Synset": "remainder.n.02",
+        "POS": "n",
+        "Definition": "the part of the dividend that is left over when the dividend is not evenly divisible by the divisor",
+        "Synonyms": {},
+        "NumSentences": 1,
+        "CanSwap": false
+      },
+      {
+        "VectorRow": 76,
+        "VectorSource": "definition",
+        "Synset": "remainder.n.03",
+        "POS": "n",
+        "Definition": "the number that remains after subtraction; the number that when added to the subtrahend gives the minuend",
+        "Synonyms": {
+          "2": [
+            "difference"
+          ]
+        },
+        "NumSentences": 1,
+        "CanSwap": false
+      },
+      {
+        "VectorRow": 77,
+        "VectorSource": "definition",
+        "Synset": "end.n.13",
+        "POS": "n",
+        "Definition": "a piece of cloth that is left over after the rest has been used or sold",
+        "Synonyms": {
+          "0": [
+            "end"
+          ],
+          "12": [
+            "remnant"
+          ]
+        },
+        "NumSentences": 1,
+        "CanSwap": false
+      },
+      {
+        "VectorRow": 78,
+        "VectorSource": "sentences",
+        "Synset": "remainder.v.01",
+        "POS": "v",
+        "Definition": "sell cheaply as remainders",
+        "Synonyms": {},
+        "NumSentences": 2,
+        "CanSwap": false
+      }
+    ]
+  },
+  "fortunate": {
+    "WordGrade": 10,
+    "Senses": [
+      {
+        "VectorRow": 79,
+        "VectorSource": "sentences",
+        "Synset": "fortunate.a.01",
+        "POS": "a",
+        "Definition": "having unexpected good fortune",
+        "Synonyms": {},
+        "NumSentences": 8,
+        "CanSwap": false
+      },
+      {
+        "VectorRow": 80,
+        "VectorSource": "sentences",
+        "Synset": "fortunate.s.01",
+        "POS": "s",
+        "Definition": "supremely favored",
+        "Synonyms": {
+          "5": [
+            "golden"
+          ]
+        },
+        "NumSentences": 3,
+        "CanSwap": false
+      },
+      {
+        "VectorRow": 81,
+        "VectorSource": "sentences",
+        "Synset": "fortunate.s.02",
+        "POS": "s",
+        "Definition": "presaging good fortune",
+        "Synonyms": {
+          "12": [
+            "rosy"
+          ]
+        },
+        "NumSentences": 3,
+        "CanSwap": false
+      }
+    ]
+  },
+  "demonstrate": {
+    "WordGrade": 8,
+    "Senses": [
+      {
+        "VectorRow": 82,
+        "VectorSource": "sentences",
+        "Synset": "show.v.01",
+        "POS": "v",
+        "Definition": "give an exhibition of to an interested audience",
+        "Synonyms": {
+          "0": [
+            "show"
+          ],
+          "1": [
+            "present"
+          ],
+          "9": [
+            "demo",
+            "exhibit"
+          ]
+        },
+        "NumSentences": 20,
+        "CanSwap": true
+      },
+      {
+        "VectorRow": 83,
+        "VectorSource": "sentences",
+        "Synset": "prove.v.02",
+        "POS": "v",
+        "Definition": "establish the validity of something, as by an example, explanation or experiment",
+        "Synonyms": {
+          "0": [
+            "show"
+          ],
+          "4": [
+            "prove"
+          ],
+          "6": [
+            "establish"
+          ],
+          "12": [
+            "shew"
+          ]
+        },
+        "NumSentences": 20,
+        "CanSwap": true
+      },
+      {
+        "VectorRow": 84,
+        "VectorSource": "sentences",
+        "Synset": "attest.v.01",
+        "POS": "v",
+        "Definition": "provide evidence for; stand as proof of; show by one's behavior, attitude, or external attributes",
+        "Synonyms": {
+          "1": [
+            "evidence"
+          ],
+          "12": [
+            "attest",
+            "certify",
+            "manifest"
+          ]
+        },
+        "NumSentences": 20,
+        "CanSwap": true
+      },
+      {
+        "VectorRow": 85,
+        "VectorSource": "sentences",
+        "Synset": "demonstrate.v.04",
+        "POS": "v",
+        "Definition": "march in protest; take part in a demonstration",
+        "Synonyms": {
+          "0": [
+            "march"
+          ]
+        },
+        "NumSentences": 3,
+        "CanSwap": false
+      }
+    ]
+  },
+  "select": {
+    "WordGrade": 6,
+    "Senses": [
+      {
+        "VectorRow": 86,
+        "VectorSource": "sentences",
+        "Synset": "choose.v.01",
+        "POS": "v",
+        "Definition": "pick out, select, or choose from a number of alternatives",
+        "Synonyms": {
+          "0": [
+            "take"
+          ],
+          "3": [
+            "choose"
+          ]
+        },
+        "NumSentences": 20,
+        "CanSwap": true
+      },
+      {
+        "VectorRow": 87,
+        "VectorSource": "sentences",
+        "Synset": "choice.s.01",
+        "POS": "s",
+        "Definition": "of superior grade",
+        "Synonyms": {
+          "1": [
+            "choice",
+            "quality"
+          ],
+          "4": [
+            "prime"
+          ],
+          "5": [
+            "prize"
+          ]
+        },
+        "NumSentences": 11,
+        "CanSwap": true
+      },
+      {
+        "VectorRow": 88,
+        "VectorSource": "sentences",
+        "Synset": "blue-ribbon.s.01",
+        "POS": "s",
+        "Definition": "selected or chosen for special qualifications",
+        "Synonyms": {},
+        "NumSentences": 3,
+        "CanSwap": false
+      }
+    ]
+  },
+  "terminate": {
+    "WordGrade": 12,
+    "Senses": [
+      {
+        "VectorRow": 89,
+        "VectorSource": "sentences",
+        "Synset": "end.v.02",
+        "POS": "v",
+        "Definition": "bring to an end or halt",
+        "Synonyms": {
+          "0": [
+            "end"
+          ]
+        },
+        "NumSentences": 20,
+        "CanSwap": true
+      },
+      {
+        "VectorRow": 90,
+        "VectorSource": "sentences",
+        "Synset": "end.v.01",
+        "POS": "v",
+        "Definition": "have an end, in a temporal, spatial, or quantitative sense; either spatial or metaphorical",
+        "Synonyms": {
+          "0": [
+            "end",
+            "stop"
+          ],
+          "3": [
+            "finish"
+          ],
+          "10": [
+            "cease"
+          ]
+        },
+        "NumSentences": 20,
+        "CanSwap": true
+      },
+      {
+        "VectorRow": 91,
+        "VectorSource": "sentences",
+        "Synset": "end.v.03",
+        "POS": "v",
+        "Definition": "be the end of; be the last or concluding part of",
+        "Synonyms": {
+          "0": [
+            "end"
+          ]
+        },
+        "NumSentences": 11,
+        "CanSwap": true
+      },
+      {
+        "VectorRow": 92,
+        "VectorSource": "sentences",
+        "Synset": "displace.v.03",
+        "POS": "v",
+        "Definition": "terminate the employment of; discharge from an office or position",
+        "Synonyms": {
+          "0": [
+            "fire",
+            "can"
+          ],
+          "10": [
+            "sack"
+          ],
+          "11": [
+            "dismiss"
+          ],
+          "12": [
+            "displace"
+          ]
+        },
+        "NumSentences": 10,
+        "CanSwap": true
+      }
+    ]
+  },
+  "hike": {
+    "WordGrade": 10,
+    "Senses": [
+      {
+        "VectorRow": 93,
+        "VectorSource": "sentences",
+        "Synset": "hike.n.01",
+        "POS": "n",
+        "Definition": "a long walk usually for exercise or pleasure",
+        "Synonyms": {
+          "11": [
+            "hiking"
+          ],
+          "12": [
+            "tramp"
+          ]
+        },
+        "NumSentences": 3,
+        "CanSwap": false
+      },
+      {
+        "VectorRow": 94,
+        "VectorSource": "sentences",
+        "Synset": "rise.n.09",
+        "POS": "n",
+        "Definition": "an increase in cost",
+        "Synonyms": {
+          "4": [
+            "rise"
+          ],
+          "7": [
+            "boost"
+          ]
+        },
+        "NumSentences": 3,
+        "CanSwap": false
+      },
+      {
+        "VectorRow": 95,
+        "VectorSource": "sentences",
+        "Synset": "raise.n.01",
+        "POS": "n",
+        "Definition": "the amount a salary is increased",
+        "Synonyms": {
+          "4": [
+            "raise",
+            "rise"
+          ]
+        },
+        "NumSentences": 6,
+        "CanSwap": true
+      },
+      {
+        "VectorRow": 96,
+        "VectorSource": "sentences",
+        "Synset": "hike.v.01",
+        "POS": "v",
+        "Definition": "increase",
+        "Synonyms": {
+          "7": [
+            "boost"
+          ]
+        },
+        "NumSentences": 5,
+        "CanSwap": true
+      },
+      {
+        "VectorRow": 97,
+        "VectorSource": "sentences",
+        "Synset": "hike.v.02",
+        "POS": "v",
+        "Definition": "walk a long way, as for pleasure or physical exercise",
+        "Synonyms": {},
+        "NumSentences": 3,
+        "CanSwap": false
+      }
+    ]
+  },
+  "dawn": {
+    "WordGrade": 8,
+    "Senses": [
+      {
+        "VectorRow": 98,
+        "VectorSource": "sentences",
+        "Synset": "dawn.n.01",
+        "POS": "n",
+        "Definition": "the first light of day",
+        "Synonyms": {
+          "0": [
+            "morning"
+          ],
+          "8": [
+            "dawning"
+          ],
+          "11": [
+            "sunrise"
+          ],
+          "12": [
+            "aurora",
+            "daybreak"
+          ]
+        },
+        "NumSentences": 13,
+        "CanSwap": true
+      },
+      {
+        "VectorRow": 99,
+        "VectorSource": "sentences",
+        "Synset": "dawn.n.02",
+        "POS": "n",
+        "Definition": "the earliest period",
+        "Synonyms": {
+          "0": [
+            "morning"
+          ]
+        },
+        "NumSentences": 3,
+        "CanSwap": false
+      },
+      {
+        "VectorRow": 100,
+        "VectorSource": "sentences",
+        "Synset": "dawn.n.03",
+        "POS": "n",
+        "Definition": "an opening time period",
+        "Synonyms": {},
+        "NumSentences": 2,
+        "CanSwap": false
+      },
+      {
+        "VectorRow": 101,
+        "VectorSource": "sentences",
+        "Synset": "click.v.07",
+        "POS": "v",
+        "Definition": "become clear or enter one's consciousness or emotions",
+        "Synonyms": {
+          "3": [
+            "click"
+          ],
+          "12": [
+            "penetrate"
+          ]
+        },
+        "NumSentences": 8,
+        "CanSwap": true
+      },
+      {
+        "VectorRow": 102,
+        "VectorSource": "sentences",
+        "Synset": "dawn.v.02",
+        "POS": "v",
+        "Definition": "appear or develop",
+        "Synonyms": {},
+        "NumSentences": 2,
+        "CanSwap": false
+      },
+      {
+        "VectorRow": 103,
+        "VectorSource": "sentences",
+        "Synset": "dawn.v.03",
+        "POS": "v",
+        "Definition": "become light",
+        "Synonyms": {},
+        "NumSentences": 2,
+        "CanSwap": false
+      }
+    ]
+  },
+  "creek": {
+    "WordGrade": 7,
+    "Senses": [
+      {
+        "VectorRow": 104,
+        "VectorSource": "sentences",
+        "Synset": "brook.n.01",
+        "POS": "n",
+        "Definition": "a natural stream of water smaller than a river (and often a tributary of a river)",
+        "Synonyms": {
+          "12": [
+            "brook"
+          ]
+        },
+        "NumSentences": 9,
+        "CanSwap": true
+      },
+      {
+        "VectorRow": 105,
+        "VectorSource": "definition",
+        "Synset": "creek.n.02",
+        "POS": "n",
+        "Definition": "any member of the Creek Confederacy (especially the Muskogee) formerly living in Georgia and Alabama but now chiefly in Oklahoma",
+        "Synonyms": {},
+        "NumSentences": 1,
+        "CanSwap": false
+      }
+    ]
+  },
+  "camper": {
+    "WordGrade": 12,
+    "Senses": [
+      {
+        "VectorRow": null,
+        "VectorSource": null,
+        "Synset": "camper.n.01",
+        "POS": "n",
+        "Definition": "someone living temporarily in a tent or lodge for recreation",
+        "Synonyms": {},
+        "NumSentences": 0,
+        "CanSwap": false
+      },
+      {
+        "VectorRow": null,
+        "VectorSource": null,
+        "Synset": "camper.n.02",
+        "POS": "n",
+        "Definition": "a recreational vehicle equipped for camping out while traveling",
+        "Synonyms": {},
+        "NumSentences": 0,
+        "CanSwap": false
+      }
+    ]
+  },
+  "rapid": {
+    "WordGrade": 7,
+    "Senses": [
+      {
+        "VectorRow": 106,
+        "VectorSource": "definition",
+        "Synset": "rapid.n.01",
+        "POS": "n",
+        "Definition": "a part of a river where the current is very fast",
+        "Synonyms": {},
+        "NumSentences": 1,
+        "CanSwap": false
+      },
+      {
+        "VectorRow": 107,
+        "VectorSource": "sentences",
+        "Synset": "rapid.s.01",
+        "POS": "s",
+        "Definition": "done or occurring in a brief period of time",
+        "Synonyms": {},
+        "NumSentences": 18,
+        "CanSwap": false
+      },
+      {
+        "VectorRow": 108,
+        "VectorSource": "sentences",
+        "Synset": "rapid.s.02",
+        "POS": "s",
+        "Definition": "characterized by speed; moving with or capable of moving with high speed",
+        "Synonyms": {
+          "12": [
+            "speedy"
+          ]
+        },
+        "NumSentences": 4,
+        "CanSwap": false
+      }
+    ]
+  }
+}
