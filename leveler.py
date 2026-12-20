@@ -118,11 +118,39 @@ def _target_grade(reading_level) -> int:
     return int(round(rl_score.target_band(reading_level).center))
 
 
+def _has_usable_synonym(ensure, freq_table, lemma, word_grade, target_grade, direction):
+    """True if WordNet has at least one single-word synonym in the target grade range.
+
+    Checked locally before calling Cosmos/Qwen so we never spend LLM time
+    building sense vectors for a word that swap.py will immediately reject.
+    """
+    for synset in ensure.wordnet.synsets(lemma):
+        for name in synset.lemma_names():
+            syn = name.lower()
+            if syn == lemma or "_" in syn or "-" in syn:
+                continue
+            syn_grade = ensure.grade_for_word(syn, freq_table)
+            if syn_grade is None:
+                continue
+            if direction == "raise":
+                if word_grade < syn_grade <= target_grade + 1:
+                    return True
+            else:
+                if syn_grade <= target_grade and (word_grade is None or syn_grade < word_grade):
+                    return True
+    return False
+
+
 def _hard_lemmas(sw, passage, grade):
-    # Every hard lemma (empty table -> nothing counts as "already known").
-    return _state["ensure"].discover_missing_lemmas(
-        passage, grade, {}, sw.nlp, sw.freq_table
-    )
+    # Every hard lemma that actually has an easier synonym in WordNet.
+    ensure = _state["ensure"]
+    raw = ensure.discover_missing_lemmas(passage, grade, {}, sw.nlp, sw.freq_table)
+    return [
+        w for w in raw
+        if _has_usable_synonym(
+            ensure, sw.freq_table, w, ensure.grade_for_word(w, sw.freq_table), grade, "lower"
+        )
+    ]
 
 
 # Raise path: at most this many easy words per passage get fetched/built.
@@ -144,7 +172,7 @@ def _easy_lemmas(sw, passage, grade):
         # Same range swap.find_candidates(direction="raise") uses.
         if word_grade is None or not (0 < word_grade < grade):
             continue
-        if not ensure.wordnet.synsets(lemma):
+        if not _has_usable_synonym(ensure, sw.freq_table, lemma, word_grade, grade, "raise"):
             continue
         lemmas.append(lemma)
         if len(lemmas) >= MAX_EASY_LEMMAS:
@@ -435,12 +463,40 @@ def adjust(passage: str, reading_level, protected_terms=None, run_id=None) -> tu
         adjustment = _state["adjustment"]
         grade = _target_grade(reading_level)
 
-        # Too hard -> hard words to swap down. Too easy -> easy words to swap up.
-        start_grade = adjustment.estimate_grade(passage).estimated_grade
+        # Check band first: if already in band, return immediately (no Cosmos/Qwen).
+        original_score = adjustment.estimate_grade(passage)
+        start_grade = original_score.estimated_grade
         band = adjustment.target_band(grade)
+        if band.low <= start_grade <= band.high:
+            summary = _score_summary(original_score)
+            stats = {
+                "status": "already in band",
+                "direction": "none",
+                "target_grade": grade,
+                "raise_target_grade": None,
+                "band": band.display,
+                "original": summary,
+                "after_split": None,
+                "after_join": None,
+                "after_swap": None,
+                "final": summary,
+                "splits": 0,
+                "joins": 0,
+                "swaps": 0,
+                "applied": [],
+                "grammar": "skipped: already in band",
+                "hard_words": 0,
+                "words_available": 0,
+                "words_built": [],
+                "ms": _ms(started),
+                **timings,
+            }
+            _log("adjust", run_id=run_id, **stats)
+            return passage, stats
+
+        # Too hard -> hard words to swap down (build missing via Qwen).
+        # Too easy -> only use words already in Cosmos + rule joins (no Qwen wait).
         too_easy = start_grade < band.low
-        # Words from Cosmos; anything missing is built now via RunPod Qwen
-        # (and saved to Cosmos) so this request can swap them immediately.
         phase_started = time.perf_counter()
         if too_easy:
             lemmas = _easy_lemmas(sw, passage, adjustment.raise_work_grade(start_grade, band))
@@ -451,7 +507,7 @@ def adjust(passage: str, reading_level, protected_terms=None, run_id=None) -> tu
         _found, missing = _fetch(lemmas, run_id)
         timings["cosmos_fetch_ms"] = _ms(phase_started)
         built_now = []
-        if missing:
+        if missing and not too_easy:
             phase_started = time.perf_counter()
             _building.update(missing)
             _build_words(missing, run_id)
@@ -479,7 +535,9 @@ def adjust(passage: str, reading_level, protected_terms=None, run_id=None) -> tu
             sw.PROTECTED_WORDS = protected
             phase_started = time.perf_counter()
             try:
-                result = adjustment.adjust_passage(passage, grade, ensure=False)
+                result = adjustment.adjust_passage(
+                    passage, grade, ensure=False, use_llm=not too_easy
+                )
             finally:
                 sw.PROTECTED_WORDS = set()
             timings["split_swap_ms"] = _ms(phase_started)
