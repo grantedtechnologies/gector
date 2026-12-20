@@ -10,7 +10,7 @@ Document shape (container partition key: /word, id == word):
                  instead of the global "VectorRow" index...} ]
   }
 
-Env (.env): cosmos-uri, cosmos-key, cosmos-database-name, cosmos-container-name
+Env (.env): cosmos_uri, cosmos_key, cosmos_database_name, cosmos_container_name
 
 Usage:
   python cosmos_store.py upload    # push the local synonyms.json + vectors
@@ -46,19 +46,29 @@ def get_container():
     if _container is None:
         from azure.cosmos import CosmosClient
 
-        # .env style names first, then UPPER_CASE names (Railway-friendly).
-        uri = (os.getenv("cosmos-uri") or os.getenv("COSMOS_URI") or "").strip()
-        key = (os.getenv("cosmos-key") or os.getenv("COSMOS_KEY") or "").strip()
+        # .env underscore names first, then the old hyphen names and UPPER_CASE.
+        uri = (
+            os.getenv("cosmos_uri") or os.getenv("cosmos-uri") or os.getenv("COSMOS_URI") or ""
+        ).strip()
+        key = (
+            os.getenv("cosmos_key") or os.getenv("cosmos-key") or os.getenv("COSMOS_KEY") or ""
+        ).strip()
         database = (
-            os.getenv("cosmos-database-name") or os.getenv("COSMOS_DATABASE_NAME") or ""
+            os.getenv("cosmos_database_name")
+            or os.getenv("cosmos-database-name")
+            or os.getenv("COSMOS_DATABASE_NAME")
+            or ""
         ).strip()
         container = (
-            os.getenv("cosmos-container-name") or os.getenv("COSMOS_CONTAINER_NAME") or ""
+            os.getenv("cosmos_container_name")
+            or os.getenv("cosmos-container-name")
+            or os.getenv("COSMOS_CONTAINER_NAME")
+            or ""
         ).strip()
         if not (uri and key and database and container):
             raise RuntimeError(
-                "cosmos-uri, cosmos-key, cosmos-database-name and "
-                "cosmos-container-name must be set in .env"
+                "cosmos_uri, cosmos_key, cosmos_database_name and "
+                "cosmos_container_name must be set in .env"
             )
         client = CosmosClient(uri, credential=key)
         _container = client.get_database_client(database).get_container_client(container)

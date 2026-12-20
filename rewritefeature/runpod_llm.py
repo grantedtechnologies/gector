@@ -1,8 +1,8 @@
 """RunPod Serverless vLLM client for Qwen3-8B (used by generate_sentences.py).
 
 Reads from .env:
-  runpods-llm-api-key   (or RUNPOD_LLM_API_KEY)
-  runpods-llm-endpoint  (or RUNPOD_LLM_ENDPOINT) — e.g. https://api.runpod.ai/v2/<id>/runsync
+  runpods_llm_api_key   (or RUNPOD_LLM_API_KEY)
+  runpods_llm_endpoint  (or RUNPOD_LLM_ENDPOINT) — e.g. https://api.runpod.ai/v2/<id>/runsync
   RUNPOD_LLM_CONCURRENCY — max in-flight requests (default 32)
 """
 
@@ -25,13 +25,15 @@ load_dotenv()
 logger = logging.getLogger(__name__)
 
 API_KEY = (
-    os.getenv("runpods-llm-api-key")
+    os.getenv("runpods_llm_api_key")
+    or os.getenv("runpods-llm-api-key")
     or os.getenv("RUNPOD_LLM_API_KEY")
     or ""
 ).strip()
 
 _RAW_ENDPOINT = (
-    os.getenv("runpods-llm-endpoint")
+    os.getenv("runpods_llm_endpoint")
+    or os.getenv("runpods-llm-endpoint")
     or os.getenv("RUNPOD_LLM_ENDPOINT")
     or ""
 ).strip().rstrip("/")
@@ -156,7 +158,7 @@ def _poll_job(job_id: str, deadline: float) -> dict:
 def generate_json(prompt: str, system: str | None = None, timeout: int = 180) -> dict:
     """Send one chat-completion job to RunPod vLLM and return a JSON dict."""
     if not is_configured():
-        raise RuntimeError("runpods-llm-api-key or runpods-llm-endpoint is missing from .env")
+        raise RuntimeError("runpods_llm_api_key or runpods_llm_endpoint is missing from .env")
 
     # /no_think disables Qwen3's <think> chain-of-thought so latency stays low
     # and the token budget goes straight to the JSON sentences.
