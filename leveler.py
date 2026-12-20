@@ -460,6 +460,61 @@ def _score_summary(score):
     }
 
 
+def _word_set(text):
+    return {w.lower() for w in text.split() if any(ch.isalnum() for ch in w)}
+
+
+def _grammar_fix_targeted(sw, adjustment, adjusted, result):
+    """Run GECToR ONLY on sentences with breaks (splits/joins) or gray/borderline swaps.
+
+    Untouched sentences and normal safe-swap sentences are never sent to GECToR.
+    Returns (fixed_passage, status_str, checked_sentence_count).
+    """
+    targets = []
+    for sp in result.get("split_details") or []:
+        targets.extend(s.strip() for s in (sp.get("new_sentences") or []) if s.strip())
+    for jn in result.get("join_details") or []:
+        if jn.get("joined"):
+            targets.append(jn["joined"].strip())
+    for item in result.get("applied") or []:
+        if item.get("provisional") or item.get("borderline"):
+            if item.get("sentence"):
+                targets.append(item["sentence"].strip())
+
+    if not targets:
+        return adjusted, "skipped: no breaks or borderline swaps", 0
+
+    target_sets = [_word_set(t) for t in targets]
+    replacements = []
+    for sent in sw.nlp(adjusted).sents:
+        s_text = sent.text.strip()
+        if not s_text:
+            continue
+        matched = s_text in targets
+        if not matched:
+            s_words = _word_set(s_text)
+            if s_words:
+                for t_words in target_sets:
+                    if t_words and len(s_words & t_words) / max(len(s_words), len(t_words)) >= 0.75:
+                        matched = True
+                        break
+        if matched:
+            fixed = adjustment.grammar_fix(s_text) or s_text
+            if fixed != s_text:
+                # Preserve exact leading/trailing whitespace of the spaCy span.
+                lead = sent.text[: len(sent.text) - len(sent.text.lstrip())]
+                trail = sent.text[len(sent.text.rstrip()) :]
+                replacements.append((sent.start_char, sent.end_char, f"{lead}{fixed}{trail}"))
+
+    if not replacements:
+        return adjusted, "no changes", len(targets)
+
+    out = adjusted
+    for start, end, new_text in sorted(replacements, key=lambda r: r[0], reverse=True):
+        out = out[:start] + new_text + out[end:]
+    return out, "changed", len(targets)
+
+
 def adjust(passage: str, reading_level, protected_terms=None, run_id=None) -> tuple[str, dict]:
     """Whole pipeline for one draft: split + swap, then grammar repair. Never raises."""
     started = time.perf_counter()
@@ -574,12 +629,14 @@ def adjust(passage: str, reading_level, protected_terms=None, run_id=None) -> tu
         adjusted = result["final_passage"]
         final_text = adjusted
         grammar = "skipped: text unchanged"
-        # GECToR only repairs our own edits; an unchanged draft is left as written.
+        grammar_sentences_checked = 0
+        # GECToR only repairs sentences with breaks or gray/borderline swaps.
         if adjusted.strip() != passage.strip():
             phase_started = time.perf_counter()
             try:
-                final_text = adjustment.grammar_fix(adjusted) or adjusted
-                grammar = "changed" if final_text != adjusted else "no changes"
+                final_text, grammar, grammar_sentences_checked = _grammar_fix_targeted(
+                    sw, adjustment, adjusted, result
+                )
             except Exception as exc:
                 logger.exception("leveler.adjust: grammar repair failed; keeping split/swap text")
                 grammar = f"failed: {exc}"
@@ -602,6 +659,8 @@ def adjust(passage: str, reading_level, protected_terms=None, run_id=None) -> tu
             "swaps": result["swaps"],
             "applied": [f"{s['word']}->{s['synonym']}" for s in result.get("applied") or []],
             "grammar": grammar,
+            "grammar_sentences_checked": grammar_sentences_checked,
+            "text_before_grammar": adjusted,
             "hard_words": len(lemmas),
             "lemmas": lemmas,
             "words_available": len(available),
