@@ -47,7 +47,7 @@ from vector_utils import center_vector, embed_target, load_vector_store, sense_e
 # --- constants ---
 MARGIN = 0.10  # top sense must beat 2nd sense by this much, or merge only if all CanSwap
 MIN_FIT = -2.25  # accepted as-is
-MIN_FIT_GRAY = -3.5  # -3.5 <= fit < -2.25 = provisional: only kept if a grammar repair fixes it (grammar near-misses like "at morning" / "an baby"; meaning errors like "attended" won't be changed by repair and get reverted)
+MIN_FIT_GRAY = -3.5  # -3.5 <= fit < -2.25 = provisional: only kept if a grammar repair fixes it (grammar near-misses like "at morning" / "an baby"; meaning errors like "attended" won't be changed by repair and get reverted). Exception: lower_passage pass 3 keeps them unconfirmed when the passage is still above band.
 MIN_FIT_PASS2 = 0.0  # pass 2 only allows swaps that sound at least as natural as the original; no gray zone
 MIN_FIT_NEIGHBOR = -1.0  # hypernym / similar_to lemmas need a tighter fit than synset mates
 MIN_IMPACT = 0.15  # 0.3 blocked good swaps like selected -> chose (0.226); 0.15 still blocks no-gain swaps.
@@ -1184,6 +1184,27 @@ def write_adjusted_passages(with_gray, without_gray, filename="adjestedpassage.t
     return path
 
 
+def synonym_attested_in_sense(item):
+    """True if the synonym is actually used with this meaning (WordNet/SemCor count > 0).
+
+    Guards borderline swaps: "blue ribbon" -> "blue palm" shares the award
+    sense on paper, but nobody uses "palm" that way (count 0), while
+    "ambition" -> "dream" does (count 4). Neighbor synonyms (not in the same
+    synset) are never attested here, so they are excluded too.
+    """
+    from nltk.corpus import wordnet
+
+    try:
+        synset = wordnet.synset(item["sense"])
+    except Exception:
+        return False
+    target = item["synonym"].lower().replace(" ", "_")
+    return any(
+        lemma.name().lower() == target and lemma.count() > 0
+        for lemma in synset.lemmas()
+    )
+
+
 def lower_passage(passage, target_grade, stop_at_band=True):
     # Pass 1: words above the target. Pass 2: remaining in-band words if still high.
     # stop_at_band=False (headroom): apply all accepted swaps; always run pass 2.
@@ -1250,10 +1271,48 @@ def lower_passage(passage, target_grade, stop_at_band=True):
             }
         )
 
+    # Pass 3: still above band after every confirmed swap -> accept borderline
+    # (gray-zone) swaps even though GECToR didn't "confirm" them. The fit floor
+    # (MIN_FIT_GRAY), sense and impact checks still apply; only runs when stuck high.
+    candidates_3 = []
+    evaluated_3 = []
+    applied_3 = []
+    if stop_at_band and not after.get("in_band") and not after.get("below_target"):
+        candidates_3 = find_candidates(
+            new_passage,
+            target_grade,
+            pass_number=1,
+            id_start=len(candidates_1) + len(candidates_2),
+        )
+        evaluated_3 = [
+            evaluate_candidate(c, target_grade, min_fit=MIN_FIT, allow_gray=True)
+            for c in candidates_3
+        ]
+        borderline = [
+            item for item in evaluated_3
+            if item.get("provisional") and synonym_attested_in_sense(item)
+        ]
+        for item in borderline:
+            item["provisional"] = False
+            item["borderline"] = True
+        mid = after
+        new_passage, applied_3, _, after = apply_until_in_band(
+            new_passage, rank_swaps(borderline), target_grade, mean_sl, stop_at_band=True
+        )
+        pass_summaries.append(
+            {
+                "pass": 3,
+                "applied": len(applied_3),
+                "borderline_candidates": len(borderline),
+                "before": mid,
+                "after": after,
+            }
+        )
+
     return {
-        "candidates": candidates_1 + candidates_2,
-        "evaluated": evaluated_1 + evaluated_2,
-        "applied": applied_1 + applied_2,
+        "candidates": candidates_1 + candidates_2 + candidates_3,
+        "evaluated": evaluated_1 + evaluated_2 + evaluated_3,
+        "applied": applied_1 + applied_2 + applied_3,
         "new_passage": new_passage,
         "without_gray": without_gray,
         "before": before,

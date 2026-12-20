@@ -17,6 +17,8 @@ import os
 import time
 import uuid
 
+import requests
+
 from dotenv import load_dotenv
 from flask import Flask, jsonify, request
 
@@ -33,6 +35,8 @@ logger = logging.getLogger("service")
 import leveler  # noqa: E402  (after logging setup so its import-time logs show)
 
 API_KEY = (os.getenv("ADJUST_API_KEY") or "").strip()
+# endpoint.py (GECToR) inside the same container; never exposed publicly.
+INTERNAL_GECTOR_URL = "http://127.0.0.1:8001/fix_grammar"
 
 app = Flask(__name__)
 
@@ -65,6 +69,34 @@ def warmup():
         return jsonify({"error": "unauthorized"}), 401
     leveler.preload_async()
     return jsonify({"status": "accepted"}), 202
+
+
+@app.post("/grammar")
+def grammar():
+    """GECToR alone: forwards to endpoint.py's handle_batch (localhost:8001).
+
+    Same request/response shape as the internal /fix_grammar, so a local
+    pipeline can set GECTOR_URL to this route and use the real model.
+    """
+    if not _authorized():
+        return jsonify({"error": "unauthorized"}), 401
+    body = request.get_json(silent=True) or {}
+    text = (body.get("text") or "").strip()
+    if not text:
+        return jsonify({"error": "text is required"}), 400
+    started = time.perf_counter()
+    try:
+        response = requests.post(INTERNAL_GECTOR_URL, json={"text": text}, timeout=60)
+        response.raise_for_status()
+        corrected = response.json()["corrected_text"]
+    except Exception as exc:
+        logger.exception("grammar: GECToR call failed")
+        return jsonify({"error": f"grammar model unavailable: {exc}"}), 502
+    return jsonify({
+        "corrected_text": corrected,
+        "changed": corrected != text,
+        "ms": int((time.perf_counter() - started) * 1000),
+    })
 
 
 @app.post("/adjust")

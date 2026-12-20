@@ -406,7 +406,10 @@ def grammar_fix(passage):
     data = {
         "text": passage
     }
-    response = requests.post(url, json=data, timeout=60)
+    # Needed only when GECTOR_URL points at the service's public /grammar route.
+    key = (os.getenv("ADJUST_API_KEY") or "").strip()
+    headers = {"Authorization": f"Bearer {key}"} if key else {}
+    response = requests.post(url, json=data, headers=headers, timeout=60)
     response.raise_for_status()
     return response.json()["corrected_text"]
 # ---------------------------------------------------------------------------
