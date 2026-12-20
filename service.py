@@ -47,9 +47,16 @@ def _authorized() -> bool:
     return hmac.compare_digest(header, f"Bearer {API_KEY}")
 
 
+BOOT_TIME = int(time.time())
+
+
 @app.get("/health")
 def health():
-    return jsonify({"ok": True, "models_loaded": "swap" in leveler._state})
+    return jsonify({
+        "ok": True,
+        "models_loaded": "swap" in leveler._state,
+        "boot_time": BOOT_TIME,
+    })
 
 
 @app.post("/warmup")

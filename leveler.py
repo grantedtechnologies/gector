@@ -465,7 +465,9 @@ def adjust(passage: str, reading_level, protected_terms=None, run_id=None) -> tu
     started = time.perf_counter()
     timings = {}
     try:
+        phase_started = time.perf_counter()
         sw = _load()
+        timings["load_ms"] = _ms(phase_started)
         if sw is None:
             return passage, {"error": f"pipeline unavailable: {_state.get('error')}"}
         adjustment = _state["adjustment"]
@@ -588,21 +590,22 @@ def adjust(passage: str, reading_level, protected_terms=None, run_id=None) -> tu
             "applied": [f"{s['word']}->{s['synonym']}" for s in result.get("applied") or []],
             "grammar": grammar,
             "hard_words": len(lemmas),
+            "lemmas": lemmas,
             "words_available": len(available),
+            "words_missing": missing,
             "words_built": built_now,
+            "split_details": result.get("split_details"),
+            "join_details": result.get("join_details"),
+            "join_skipped": result.get("join_skipped"),
             "ms": _ms(started),
             **timings,
         }
         _log(
             "adjust",
             run_id=run_id,
-            hard_lemmas=lemmas,
             words_not_ready=[w for w in lemmas if w not in _docs],
             protected=sorted(protected),
             plan=result.get("plan"),
-            split_details=result.get("split_details"),
-            join_details=result.get("join_details"),
-            join_skipped=result.get("join_skipped"),
             applied_detail=[_swap_detail(s) for s in result.get("applied") or []],
             text_before=passage,
             text_after_split_swap=adjusted,
