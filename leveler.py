@@ -439,8 +439,8 @@ def adjust(passage: str, reading_level, protected_terms=None, run_id=None) -> tu
         start_grade = adjustment.estimate_grade(passage).estimated_grade
         band = adjustment.target_band(grade)
         too_easy = start_grade < band.low
-        # Words from Cosmos; anything missing is built in the background
-        # for next time, so this request never waits on Qwen.
+        # Words from Cosmos; anything missing is built now via RunPod Qwen
+        # (and saved to Cosmos) so this request can swap them immediately.
         phase_started = time.perf_counter()
         if too_easy:
             lemmas = _easy_lemmas(sw, passage, adjustment.raise_work_grade(start_grade, band))
@@ -450,7 +450,13 @@ def adjust(passage: str, reading_level, protected_terms=None, run_id=None) -> tu
         phase_started = time.perf_counter()
         _found, missing = _fetch(lemmas, run_id)
         timings["cosmos_fetch_ms"] = _ms(phase_started)
-        building = _start_background_build(missing, run_id)
+        built_now = []
+        if missing:
+            phase_started = time.perf_counter()
+            _building.update(missing)
+            _build_words(missing, run_id)
+            timings["word_build_ms"] = _ms(phase_started)
+            built_now = [w for w in missing if w in _docs]
         available = [w for w in lemmas if w in _docs]
 
         lock_started = time.perf_counter()
@@ -517,7 +523,7 @@ def adjust(passage: str, reading_level, protected_terms=None, run_id=None) -> tu
             "grammar": grammar,
             "hard_words": len(lemmas),
             "words_available": len(available),
-            "building_in_background": building,
+            "words_built": built_now,
             "ms": _ms(started),
             **timings,
         }
