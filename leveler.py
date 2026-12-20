@@ -81,6 +81,14 @@ def _load():
             import join
             import swap
 
+            # Preload WordNet corpus + Cosmos client now so the first /adjust
+            # request doesn't pay for parsing WordNet or opening the TLS pool.
+            ensure_synonyms.wordnet.ensure_loaded()
+            try:
+                cosmos_store.get_container()
+            except Exception as exc:
+                logger.warning("leveler: Cosmos warm-up skipped: %s", exc)
+
             _state["adjustment"] = adjustment
             _state["join"] = join
             _state["cosmos"] = cosmos_store
