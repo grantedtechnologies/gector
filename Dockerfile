@@ -27,7 +27,7 @@ RUN uv venv /opt/rewrite --python 3.12 \
        --extra-index-url https://download.pytorch.org/whl/cpu \
        --index-strategy unsafe-best-match \
        -r requirements-rewrite.txt
-RUN /opt/rewrite/bin/python -c "import nltk; [nltk.download(p, download_dir='/opt/nltk_data') for p in ('wordnet', 'semcor')]" \
+RUN /opt/rewrite/bin/python -c "import nltk; [nltk.download(p, download_dir='/opt/nltk_data') for p in ('wordnet',)]" \
     && HF_HOME=/opt/hf /opt/rewrite/bin/python -c "from transformers import AutoModel, AutoTokenizer, DistilBertForMaskedLM; AutoTokenizer.from_pretrained('distilbert-base-uncased'); AutoModel.from_pretrained('distilbert-base-uncased'); DistilBertForMaskedLM.from_pretrained('distilbert-base-uncased')"
 
 COPY . .

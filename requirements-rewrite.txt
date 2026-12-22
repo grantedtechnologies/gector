@@ -1,6 +1,12 @@
-# Rewrite pipeline (service.py, leveler.py, rewritefeature/, reading_level/).
+# Rewrite pipeline (service.py, leveler.py, rewritefeature/).
 # Installed into its own modern-Python venv (/opt/rewrite) — GECToR keeps its
 # Python 3.7 pins in requirements.txt. Versions match the GrantedReading venv.
+#
+# Also needs the granted-shared package (granted_shared + reading_level), the
+# same code GrantedReading/rebuild_table builds the word table with. Locally:
+#   pip install -e ../granted-shared
+# Once it is hosted, add it here as a git URL, e.g.
+#   granted-shared @ git+https://<host>/granted-shared.git@<tag>
 flask==3.1.3
 gunicorn==23.0.0
 python-dotenv==1.2.3

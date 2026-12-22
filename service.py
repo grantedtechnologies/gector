@@ -3,7 +3,7 @@
 POST /adjust   {"text": draft, "reading_level": "5", "protected_terms": [...], "run_id": "..."}
     -> {"text": adjusted passage, "stats": {...}, "run_id": "..."}
     Pipeline (leveler.adjust): Cosmos word vectors -> split -> swap -> GECToR grammar repair.
-POST /warmup   load models + wake the RunPod Qwen worker (fire-and-forget, 202).
+POST /warmup   load models + connect to Cosmos (fire-and-forget, 202).
 GET  /health   liveness + whether the models are loaded.
 
 GECToR itself (endpoint.py) runs next to this app as a Python 3.7 helper on

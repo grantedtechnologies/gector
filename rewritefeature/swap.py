@@ -1,5 +1,8 @@
 """Lower a passage toward a target grade by swapping hard words for easier synonyms.
 
+Reads word documents from Cosmos only; the table is built offline by
+GrantedReading rebuild_table/.
+
 Usage:
   python swap.py sampletext.txt 3
   python swap.py sampletext.txt 3 --debug
@@ -18,14 +21,21 @@ import torch.nn.functional as F
 from lemminflect import getInflection
 from transformers import AutoModel, AutoTokenizer, DistilBertForMaskedLM
 
-# Repo root so we can import reading_level.
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
-if ROOT not in sys.path:
-    sys.path.insert(0, ROOT)
 if HERE not in sys.path:
     sys.path.insert(0, HERE)
 
+# reading_level and granted_shared come from the installed granted-shared package.
+from granted_shared import cosmos_words
+from granted_shared.lexicon import POS_TO_WN, discover_missing_lemmas
+from granted_shared.vectors import (
+    EMBEDDING_MODEL,
+    VECTOR_DIM,
+    center_vector,
+    embed_target,
+    sense_entries,
+)
 from reading_level.score import (
     Band,
     LEXILE_COEF_SENTENCE_LENGTH,
@@ -40,9 +50,7 @@ from reading_level.word_frequency import (
     grade_for_word,
     get_default_table,
 )
-from ensure_synonyms import ensure_table_for_passage
 from grammar_repair import repair_grammar
-from vector_utils import center_vector, embed_target, load_vector_store, sense_entries
 
 # --- constants ---
 MARGIN = 0.10  # top sense must beat 2nd sense by this much, or merge only if all CanSwap
@@ -60,16 +68,10 @@ PROTECTED_WORDS = set()  # words never to swap (e.g. vocab being taught)
 RAISE_PREFERRED_GAP = (1, 2)
 RAISE_MAX_OVER_TARGET = 1
 
-MODEL_NAME = "distilbert-base-uncased"
+# Same model the offline builder embeds with, so sense vectors are comparable.
+MODEL_NAME = EMBEDDING_MODEL
 # Penn tags that are already base forms — use the synonym as-is if inflection fails.
 BASE_TAGS = {"NN", "VB", "JJ", "RB"}
-# spaCy coarse POS -> WordNet POS letters we accept for that token.
-POS_TO_WN = {
-    "NOUN": ["n"],
-    "VERB": ["v"],
-    "ADJ": ["a", "s"],
-    "ADV": ["r"],
-}
 VOWELS = set("aeiouAEIOU")
 
 # --- load once ---
@@ -79,22 +81,23 @@ tokenizer = AutoTokenizer.from_pretrained(MODEL_NAME)
 mlm_model = DistilBertForMaskedLM.from_pretrained(MODEL_NAME)
 mlm_model.eval()
 
-synonym_table, sense_matrix, word_means = load_vector_store(
-    os.path.join(HERE, "synonyms.json"),
-    os.path.join(HERE, "sense_vectors.npy"),
-    os.path.join(HERE, "word_means.npz"),
-)
+# Empty until a caller loads a passage's words from Cosmos
+# (leveler.py per request, or use_cosmos_words below for command-line runs).
+synonym_table, sense_matrix, word_means = {}, np.zeros((0, VECTOR_DIM), dtype=np.float32), {}
 freq_table = get_default_table()
 
 
-def reload_vector_store():
-    # After ensure_synonyms adds words, pick up the new JSON / npy / means.
+def use_cosmos_words(passage, target_grade):
+    """Read the passage's hard words from Cosmos into this module's table.
+
+    Read-only: words Cosmos doesn't have are returned as missing, never built.
+    """
     global synonym_table, sense_matrix, word_means
-    synonym_table, sense_matrix, word_means = load_vector_store(
-        os.path.join(HERE, "synonyms.json"),
-        os.path.join(HERE, "sense_vectors.npy"),
-        os.path.join(HERE, "word_means.npz"),
-    )
+    lemmas = discover_missing_lemmas(passage, target_grade, {}, nlp, freq_table)
+    docs, missing = cosmos_words.fetch_words(lemmas)
+    synonym_table, sense_matrix, word_means = cosmos_words.documents_to_store(docs)
+    # TODO: record miss in Redis (+ Cosmos backup) for the scheduled rebuild.
+    return [doc["word"] for doc in docs], missing
 
 
 # ---------------------------------------------------------------------------
@@ -115,7 +118,7 @@ def reject(candidate, reason, **extra):
 
 
 def append_miss(lemma):
-    # Track lemmas missing from synonyms.json so we know what to add later.
+    # Track lemmas missing from the word table so we know what to add later.
     path = os.path.join(HERE, "miss_log.txt")
     with open(path, "a", encoding="utf-8") as handle:
         handle.write(lemma + "\n")
@@ -506,6 +509,7 @@ def evaluate_candidate(candidate, target_grade, min_fit=MIN_FIT, allow_gray=Fals
     lemma = candidate["lemma"]
     entry = synonym_table.get(lemma)
     if entry is None:
+        # TODO: record miss in Redis (+ Cosmos backup) for the scheduled rebuild.
         append_miss(lemma)
         return reject(candidate, "not_in_table", **{"pass": pass_number})
 
@@ -934,7 +938,7 @@ def describe_band(report):
 def reason_blurb(reason):
     # Plain-English reject reasons for the txt log.
     return {
-        "not_in_table": "this lemma is not in synonyms.json, so we have no senses or replacements yet",
+        "not_in_table": "this lemma is not in the Cosmos word table, so we have no senses or replacements yet",
         "no_pos_sense": "the table has this word, but no sense matches the part of speech used here",
         "no_word_mean": "we could not center this word's vector (no stored mean)",
         "embed_failed": "we could not embed this word in its sentence",
@@ -1006,7 +1010,7 @@ def log_swaps(
         )
         lines.append("")
     lines.append("This run tried to lower the passage by swapping hard words")
-    lines.append("for easier synonyms from synonyms.json. It stops when the")
+    lines.append("for easier synonyms from the Cosmos word table. It stops when the")
     lines.append("whole-passage score is in the target band, or when the next")
     lines.append("swap would make the text too easy.")
     lines.append("")
@@ -1376,16 +1380,6 @@ def main():
     parser.add_argument("target_grade", type=int, help="Target grade level")
     parser.add_argument("--debug", action="store_true", help="Write candidates.json and evaluated.json")
     parser.add_argument(
-        "--no-ensure",
-        action="store_true",
-        help="Do not auto-add missing hard words to synonyms.json",
-    )
-    parser.add_argument(
-        "--no-ollama",
-        action="store_true",
-        help="When ensuring, skip Ollama sentence generation",
-    )
-    parser.add_argument(
         "--headroom",
         action="store_true",
         help="Apply all accepted swaps with no stop rule; write headroom_* outputs",
@@ -1403,18 +1397,11 @@ def main():
     with open(path, encoding="utf-8") as handle:
         passage = handle.read().strip()
 
-    # Hybrid path: reuse table entries; build any hard lemmas that are missing.
-    if not args.no_ensure:
-        added = ensure_table_for_passage(
-            passage,
-            args.target_grade,
-            synonym_table,
-            nlp,
-            freq_table,
-            use_ollama=not args.no_ollama,
-        )
-        if added:
-            reload_vector_store()
+    from dotenv import load_dotenv
+
+    load_dotenv(os.path.join(ROOT, ".env"))
+    found, missing = use_cosmos_words(passage, args.target_grade)
+    print(f"Cosmos: {len(found)} hard word(s) found; not in Cosmos: {missing or 'none'}")
 
     # Headroom = max word-only drop (no band stop); default path unchanged.
     result = lower_passage(

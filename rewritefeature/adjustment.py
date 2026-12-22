@@ -1,9 +1,11 @@
 """Orchestrator: run every adjustment step in order (split, then swap).
 
+Reads word documents from Cosmos only; the table is built offline by
+GrantedReading rebuild_table/.
+
 Usage:
   python adjustment.py idealtext 7              # ".txt" is optional
   python adjustment.py idealtext.txt 3
-  python adjustment.py idealtext.txt 3 --no-ensure
 
 Writes adjustment_log.txt and adjustedpassage_final.txt. It never touches
 split_log.txt, swap_log.txt, or adjestedpassage.txt (those belong to the
@@ -22,21 +24,8 @@ if REPO_ROOT not in sys.path:
 if HERE not in sys.path:
     sys.path.insert(0, HERE)
 
-import runpod_llm
-
-# Start waking the RunPod Qwen worker before spaCy/DistilBERT finish loading.
-if "--no-ensure" not in sys.argv:
-    runpod_llm.warm_up_async()
-
 import swap
-from swap import (
-    ensure_table_for_passage,
-    freq_table,
-    lower_passage,
-    nlp,
-    reload_vector_store,
-    synonym_table,  # noqa: F401  (use swap.synonym_table: reload replaces it)
-)
+from swap import lower_passage
 from split import split_pipeline
 from join import join_pipeline
 from join_llm import llm_joiner
@@ -224,25 +213,16 @@ def _band_status(score, band):
     return "in"
 
 
-def adjust_passage(passage, target_grade, ensure=True, use_llm=True):
+def adjust_passage(passage, target_grade, use_llm=True):
     """Run the full pipeline: initial checks, plan, split, swap, final score.
 
     Too-easy passages go the other way: join sentences, then harder swaps.
+    Uses whatever words the caller loaded into swap's table from Cosmos;
+    missing words are never built here.
     """
     band = target_band(target_grade)
 
-    # Make sure the synonym table knows the passage's hard words
-    # (same arguments as swap.py's main).
-    if ensure:
-        added = ensure_table_for_passage(
-            passage,
-            target_grade,
-            swap.synonym_table,
-            nlp,
-            freq_table,
-        )
-        if added:
-            reload_vector_store()
+    # TODO: record miss in Redis (+ Cosmos backup) for the scheduled rebuild.
 
     original = estimate_grade(passage)
     result = {
@@ -442,11 +422,6 @@ def main():
         help="Passage file, e.g. idealtext or idealtext.txt (.txt is optional)",
     )
     parser.add_argument("target_grade", type=int, help="Target grade level")
-    parser.add_argument(
-        "--no-ensure",
-        action="store_true",
-        help="Do not auto-add missing hard words to synonyms.json",
-    )
     args = parser.parse_args()
 
     path = find_passage_file(args.passage_file)
@@ -457,7 +432,12 @@ def main():
     with open(path, encoding="utf-8") as handle:
         passage = handle.read().strip()
 
-    result = adjust_passage(passage, args.target_grade, ensure=not args.no_ensure)
+    from dotenv import load_dotenv
+
+    load_dotenv(os.path.join(REPO_ROOT, ".env"))
+    found, missing = swap.use_cosmos_words(passage, args.target_grade)
+    print(f"Cosmos: {len(found)} hard word(s) found; not in Cosmos: {missing or 'none'}")
+    result = adjust_passage(passage, args.target_grade)
     result["final_passage"] = grammar_fix(result["final_passage"])
     write_log(result)
     out_path = os.path.join(HERE, "adjustedpassage_final.txt")

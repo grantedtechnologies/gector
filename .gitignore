@@ -133,3 +133,5 @@ dmypy.json
 .idea
 
 *.sh
+# Written at runtime by swap.py (words missing from Cosmos); the builder lives in GrantedReading rebuild_table/.
+rewritefeature/miss_log.txt
