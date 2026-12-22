@@ -23,21 +23,11 @@ COPY --from=ghcr.io/astral-sh/uv:latest /uv /usr/local/bin/uv
 ENV UV_PYTHON_INSTALL_DIR=/opt/python \
     NLTK_DATA=/opt/nltk_data
 COPY requirements-rewrite.txt .
-# granted-shared is a private GitHub repo. Railway passes GRANTED_SHARED_TOKEN as a
-# build arg; it is used only for this step, through a temporary git config that is
-# deleted afterwards, so the token is not left in the image.
-ARG GRANTED_SHARED_TOKEN
-RUN set -e; \
-    if [ -n "$GRANTED_SHARED_TOKEN" ]; then \
-      export GIT_CONFIG_GLOBAL=/tmp/gitauth.cfg; \
-      git config --global url."https://x-access-token:${GRANTED_SHARED_TOKEN}@github.com/grantedtechnologies/".insteadOf "https://github.com/grantedtechnologies/"; \
-    fi; \
-    uv venv /opt/rewrite --python 3.12; \
-    uv pip install --no-cache --python /opt/rewrite/bin/python \
+RUN uv venv /opt/rewrite --python 3.12 \
+    && uv pip install --no-cache --python /opt/rewrite/bin/python \
        --extra-index-url https://download.pytorch.org/whl/cpu \
        --index-strategy unsafe-best-match \
-       -r requirements-rewrite.txt; \
-    rm -f /tmp/gitauth.cfg
+       -r requirements-rewrite.txt
 RUN /opt/rewrite/bin/python -c "import nltk; [nltk.download(p, download_dir='/opt/nltk_data') for p in ('wordnet',)]" \
     && HF_HOME=/opt/hf /opt/rewrite/bin/python -c "from transformers import AutoModel, AutoTokenizer, DistilBertForMaskedLM; AutoTokenizer.from_pretrained('distilbert-base-uncased'); AutoModel.from_pretrained('distilbert-base-uncased'); DistilBertForMaskedLM.from_pretrained('distilbert-base-uncased')"
 
