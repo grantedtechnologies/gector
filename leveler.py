@@ -207,7 +207,7 @@ def prepare_words(passage: str, reading_level, run_id=None) -> dict:
         lemmas = _hard_lemmas(sw, passage, grade)
         lemmas_ms = _ms(phase_started)
         from_cosmos, missing = _fetch(lemmas, run_id)
-        # TODO: record miss in Redis (+ Cosmos backup) for the scheduled rebuild.
+        # Misses are queued after a full adjust, not during this prefetch.
         stats = {
             "target_grade": grade,
             "hard_words": len(lemmas),
@@ -264,7 +264,7 @@ def swap_passage(passage: str, reading_level, protected_terms=None, run_id=None)
         phase_started = time.perf_counter()
         _found, missing = _fetch(lemmas, run_id)
         timings["cosmos_fetch_ms"] = _ms(phase_started)
-        # TODO: record miss in Redis (+ Cosmos backup) for the scheduled rebuild.
+        # Misses are queued after the passage finishes.
         available = [w for w in lemmas if w in _docs]
 
         lock_started = time.perf_counter()
@@ -304,6 +304,7 @@ def swap_passage(passage: str, reading_level, protected_terms=None, run_id=None)
             sw.PROTECTED_WORDS = protected
             phase_started = time.perf_counter()
             try:
+                sw.clear_misses()
                 result = sw.lower_passage(passage, grade)
             finally:
                 sw.PROTECTED_WORDS = set()
@@ -319,6 +320,12 @@ def swap_passage(passage: str, reading_level, protected_terms=None, run_id=None)
                 "ms": _ms(started),
             }
         )
+        try:
+            from granted_shared.new_words_queue import record_misses_in_background
+
+            record_misses_in_background(result.get("misses") or sw.collected_misses())
+        except Exception:
+            logger.warning("leveler.swap_passage: new-words queue skipped")
         _log(
             "swap",
             run_id=run_id,
@@ -426,9 +433,12 @@ def adjust(passage: str, reading_level, protected_terms=None, run_id=None) -> tu
         grade = _target_grade(reading_level)
 
         # Check band first: if already in band, return immediately (no Cosmos/Qwen).
+        # Teachers see the raw score. Planning uses the adjusted score when enabled.
         original_score = adjustment.estimate_grade(passage)
-        start_grade = original_score.estimated_grade
+        original_adjusted = adjustment.estimate_grade_adjusted(passage, grade)
+        start_grade = adjustment.planning_score(passage, grade).estimated_grade
         band = adjustment.target_band(grade)
+        protected_nouns = adjustment.protected_domain_nouns(passage, grade)
         if band.low <= start_grade <= band.high:
             summary = _score_summary(original_score)
             stats = {
@@ -442,6 +452,9 @@ def adjust(passage: str, reading_level, protected_terms=None, run_id=None) -> tu
                 "after_join": None,
                 "after_swap": None,
                 "final": summary,
+                "original_adjusted": _score_summary(original_adjusted),
+                "final_adjusted": _score_summary(original_adjusted),
+                "protected_domain_nouns": protected_nouns,
                 "splits": 0,
                 "joins": 0,
                 "swaps": 0,
@@ -467,7 +480,7 @@ def adjust(passage: str, reading_level, protected_terms=None, run_id=None) -> tu
         phase_started = time.perf_counter()
         _found, missing = _fetch(lemmas, run_id)
         timings["cosmos_fetch_ms"] = _ms(phase_started)
-        # TODO: record miss in Redis (+ Cosmos backup) for the scheduled rebuild.
+        # Table misses are collected during swap and queued after the result is ready.
 
         # swap.py compares lemmas, so protect both "running" and "run".
         protected = set()
@@ -519,6 +532,7 @@ def adjust(passage: str, reading_level, protected_terms=None, run_id=None) -> tu
             timings["grammar_ms"] = _ms(phase_started)
 
         final_score = adjustment.estimate_grade(final_text)
+        final_adjusted = adjustment.estimate_grade_adjusted(final_text, grade)
         stats = {
             "status": result.get("status"),
             "direction": result.get("direction"),
@@ -530,6 +544,12 @@ def adjust(passage: str, reading_level, protected_terms=None, run_id=None) -> tu
             "after_join": _score_summary(result["after_join"]) if result.get("after_join") else None,
             "after_swap": _score_summary(result["after_swap"]) if result.get("after_swap") else None,
             "final": _score_summary(final_score),
+            # Adjusted score is internal until the worksheet glossary exists. Teachers see the raw score.
+            "original_adjusted": _score_summary(
+                result.get("original_adjusted") or adjustment.estimate_grade_adjusted(passage, grade)
+            ),
+            "final_adjusted": _score_summary(final_adjusted),
+            "protected_domain_nouns": adjustment.protected_domain_nouns(final_text, grade),
             "splits": result.get("splits", 0),
             "joins": result.get("joins", 0),
             "swaps": result["swaps"],
@@ -559,6 +579,13 @@ def adjust(passage: str, reading_level, protected_terms=None, run_id=None) -> tu
             text_final=final_text,
             **stats,
         )
+        # Queue after the result is ready so a slow Redis/Cosmos write cannot delay the teacher.
+        try:
+            from granted_shared.new_words_queue import record_misses_in_background
+
+            record_misses_in_background(result.get("misses") or sw.collected_misses())
+        except Exception:
+            logger.warning("leveler.adjust: new-words queue skipped")
         return final_text, stats
     except Exception as exc:
         logger.exception("leveler.adjust failed; keeping text unchanged")

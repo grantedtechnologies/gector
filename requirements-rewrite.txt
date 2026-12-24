@@ -3,8 +3,8 @@
 # Python 3.7 pins in requirements.txt. Versions match the GrantedReading venv.
 #
 # granted-shared: embedding, Cosmos word, lexicon, RunPod and reading_level code
-# (github.com/grantedtechnologies/granted-shared, private; pinned to a tag).
-granted-shared @ git+https://github.com/grantedtechnologies/granted-shared.git@v0.1.0
+# (github.com/grantedtechnologies/granted-shared; pinned to a tag).
+granted-shared @ git+https://github.com/grantedtechnologies/granted-shared.git@v0.2.0
 flask==3.1.3
 gunicorn==23.0.0
 python-dotenv==1.2.3
@@ -18,3 +18,4 @@ en_core_web_md @ https://github.com/explosion/spacy-models/releases/download/en_
 lemminflect==0.2.3
 nltk==3.10.3
 azure-cosmos==4.17.2
+redis==6.4.0

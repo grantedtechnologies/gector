@@ -30,11 +30,14 @@ from split import split_pipeline
 from join import join_pipeline
 from join_llm import llm_joiner
 from swap import raise_passage
+from granted_shared.domain_nouns import protected_domain_nouns
 from reading_level.score import (
     LEXILE_COEF_SENTENCE_LENGTH,
     LEXILE_COEF_WORD_FREQ,
     estimate_grade,
+    estimate_grade_adjusted,
     grade_to_lexile,
+    planning_score,
     target_band,
 )
 
@@ -55,16 +58,17 @@ def _summary(score):
 
 def estimate_headroom(passage, target_grade):
     """How far can each method lower the ORIGINAL passage on its own, all-out?"""
-    before = _summary(estimate_grade(passage))
+    # Headroom uses the planning score (adjusted when USE_DOMAIN_ADJUSTED_SCORE).
+    before = _summary(planning_score(passage, target_grade))
 
     # Split max: no length stop, but still gated by flow metrics, so this is
     # the most splitting we are ALLOWED to do.
     split_result = split_pipeline(passage, target_sl=None)
-    split_after = _summary(estimate_grade(split_result["new_passage"]))
+    split_after = _summary(planning_score(split_result["new_passage"], target_grade))
 
     # Swap max: apply every accepted swap, no band stop rule.
     swap_result = lower_passage(passage, target_grade, stop_at_band=False)
-    swap_after = _summary(estimate_grade(swap_result["new_passage"]))
+    swap_after = _summary(planning_score(swap_result["new_passage"], target_grade))
 
     return {
         "before": before,
@@ -87,6 +91,7 @@ def plan_targets(passage, target_grade, headroom):
     """Decide how much Lexile drop each method should provide."""
     # TODO: replace the proportional split with per-grade median sentence
     # length / word frequency from the calibration passages.
+    # plan_targets reads headroom, which was scored with planning_score.
     current = headroom["before"]
     center = target_band(target_grade).center
     needed_drop = current["lexile"] - grade_to_lexile(center)
@@ -146,7 +151,9 @@ def raise_work_grade(original_grade, band):
 def raise_level(passage, target_grade, result, use_llm=True):
     """Make a too-easy passage harder: join sentences first, then harder swaps."""
     band = result["band"]
-    work_grade = raise_work_grade(result["original"].estimated_grade, band)
+    # Raise planning follows the same score the rest of the adjuster uses.
+    planning_original = planning_score(passage, target_grade)
+    work_grade = raise_work_grade(planning_original.estimated_grade, band)
     work_band = target_band(work_grade)
     result["direction"] = "raise"
     result["raise_target_grade"] = work_grade
@@ -172,14 +179,17 @@ def raise_level(passage, target_grade, result, use_llm=True):
 
     final = estimate_grade(final_passage)
     result["after_swap"] = final
+    result["final_adjusted"] = estimate_grade_adjusted(final_passage, target_grade)
     result["final_passage"] = final_passage
-    position = _band_status(final, band)
+    result["protected_domain_nouns"] = protected_domain_nouns(final_passage, target_grade)
+    position = _band_status(planning_score(final_passage, target_grade), band)
     if position == "in":
         result["status"] = "raised into band"
     elif work_band.high < band.low:
         result["status"] = f"raised partially (capped at +{RAISE_MAX_GRADES:g} grades)"
     else:
         result["status"] = "still below band (closest achievable)"
+    result["misses"] = swap.collected_misses()
     return result
 
 
@@ -195,7 +205,7 @@ def undo_splits_below_band(text, splits, band):
     """
     kept = list(splits)
     undone = []
-    while kept and estimate_grade(text).estimated_grade < band.low:
+    while kept and planning_score(text, band.center).estimated_grade < band.low:
         split = kept.pop()
         pieces = " ".join(split["new_sentences"])
         if pieces not in text:
@@ -222,12 +232,15 @@ def adjust_passage(passage, target_grade, use_llm=True):
     """
     band = target_band(target_grade)
 
-    # TODO: record miss in Redis (+ Cosmos backup) for the scheduled rebuild.
+    # Collect table misses during swap; the caller queues them after the result is ready.
+    swap.clear_misses()
 
     original = estimate_grade(passage)
+    original_adjusted = estimate_grade_adjusted(passage, target_grade)
     result = {
         "band": band,
         "original": original,
+        "original_adjusted": original_adjusted,
         "headroom": None,
         "plan": None,
         "after_split": None,
@@ -236,12 +249,16 @@ def adjust_passage(passage, target_grade, use_llm=True):
         "direction": "lower",
         "splits": 0,
         "swaps": 0,
+        "protected_domain_nouns": protected_domain_nouns(passage, target_grade),
     }
 
     # Nothing to do if it's already right; too-easy text takes the raise path.
-    position = _band_status(original, band)
+    # Final/start status uses the planning score; teachers still see the raw grade.
+    position = _band_status(planning_score(passage, target_grade), band)
     if position == "in":
         result["status"] = "already in band"
+        result["final_adjusted"] = original_adjusted
+        result["misses"] = swap.collected_misses()
         return result
     if position == "below":
         return raise_level(passage, target_grade, result, use_llm=use_llm)
@@ -271,14 +288,18 @@ def adjust_passage(passage, target_grade, use_llm=True):
     result["applied"] = swap_result["applied"]
 
     # 4. Final score and status.
+    # Raw grade is stored for teachers. Status uses the planning score.
     final = estimate_grade(final_passage)
     result["after_swap"] = final
+    result["final_adjusted"] = estimate_grade_adjusted(final_passage, target_grade)
     result["final_passage"] = final_passage
+    result["protected_domain_nouns"] = protected_domain_nouns(final_passage, target_grade)
     result["status"] = {
         "in": "in band",
         "above": "still above band (closest achievable)",
         "below": "below band",
-    }[_band_status(final, band)]
+    }[_band_status(planning_score(final_passage, target_grade), band)]
+    result["misses"] = swap.collected_misses()
 
     # TODO: GECToR repair and perplexity check go here.
     return result
@@ -321,6 +342,20 @@ def write_log(result, filename="adjustment_log.txt"):
         f"Target: {band.display} ({band.low:g}–{band.high:g})",
         f"Initial score: grade {original.estimated_grade}, "
         f"Lexile {original.predicted_lexile}",
+        # Adjusted score is internal until the worksheet glossary exists. Teachers see the raw score.
+        f"Raw grade before/after: {original.estimated_grade} / "
+        f"{(result['after_swap'] or original).estimated_grade}",
+        f"Adjusted grade before/after: "
+        f"{(result.get('original_adjusted') or original).estimated_grade} / "
+        f"{(result.get('final_adjusted') or result.get('original_adjusted') or original).estimated_grade}",
+        "Protected domain nouns: "
+        + (
+            ", ".join(
+                f"{item['word']} ({item['category']})"
+                for item in (result.get("protected_domain_nouns") or [])
+            )
+            or "(none)"
+        ),
         "",
     ]
 
@@ -438,6 +473,12 @@ def main():
     found, missing = swap.use_cosmos_words(passage, args.target_grade)
     print(f"Cosmos: {len(found)} hard word(s) found; not in Cosmos: {missing or 'none'}")
     result = adjust_passage(passage, args.target_grade)
+    try:
+        from granted_shared.new_words_queue import record_misses
+
+        record_misses(result.get("misses") or [])
+    except Exception as exc:
+        print(f"new-words queue skipped: {exc}")
     result["final_passage"] = grammar_fix(result["final_passage"])
     write_log(result)
     out_path = os.path.join(HERE, "adjustedpassage_final.txt")

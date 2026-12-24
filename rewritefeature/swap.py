@@ -36,13 +36,14 @@ from granted_shared.vectors import (
     embed_target,
     sense_entries,
 )
+from granted_shared.domain_nouns import is_domain_noun
 from reading_level.score import (
     Band,
     LEXILE_COEF_SENTENCE_LENGTH,
     LEXILE_COEF_WORD_FREQ,
     LEXILE_INTERCEPT,
-    estimate_grade,
     grade_to_lexile,
+    planning_score,
     target_band,
 )
 from reading_level.sentences import mean_sentence_length
@@ -63,6 +64,46 @@ FIT_TIE = 0.5  # among full fixes, grades only break ties within this of the bes
 # Swap stop band is tighter than score.py's ±0.5 display band — aim nearer the target center.
 SWAP_BAND_HALF_WIDTH = 0.25
 PROTECTED_WORDS = set()  # words never to swap (e.g. vocab being taught)
+# Domain nouns skipped by find_candidates this run: {"word", "lemma", "category"}.
+PROTECTED_DOMAIN_NOUNS = []
+# Words the swapper wanted but that are not in the Cosmos table this passage.
+MISSES = []
+
+
+def clear_misses():
+    MISSES.clear()
+
+
+def collected_misses():
+    # One miss per lemma for the whole passage.
+    unique = []
+    seen = set()
+    for miss in MISSES:
+        lemma = miss["lemma"]
+        if lemma in seen:
+            continue
+        seen.add(lemma)
+        unique.append(miss)
+    return unique
+
+
+def _note_miss(lemma, pos, sentence, reason="not_in_table"):
+    MISSES.append(
+        {"lemma": lemma, "pos": pos, "sentence": sentence, "reason": reason}
+    )
+
+
+def _unique_protected_domain_nouns():
+    # find_candidates can see the same word on more than one pass.
+    seen = set()
+    unique = []
+    for item in PROTECTED_DOMAIN_NOUNS:
+        key = (item["word"].lower(), item["category"])
+        if key in seen:
+            continue
+        seen.add(key)
+        unique.append(item)
+    return unique
 # direction="raise": prefer synonyms only 1-2 grades harder than the original word,
 # and never pick one more than RAISE_MAX_OVER_TARGET grades above the target.
 RAISE_PREFERRED_GAP = (1, 2)
@@ -96,7 +137,7 @@ def use_cosmos_words(passage, target_grade):
     lemmas = discover_missing_lemmas(passage, target_grade, {}, nlp, freq_table)
     docs, missing = cosmos_words.fetch_words(lemmas)
     synonym_table, sense_matrix, word_means = cosmos_words.documents_to_store(docs)
-    # TODO: record miss in Redis (+ Cosmos backup) for the scheduled rebuild.
+    # Misses are queued once after the passage finishes (record_misses).
     return [doc["word"] for doc in docs], missing
 
 
@@ -240,9 +281,13 @@ def find_candidates(passage, target_grade, pass_number=1, id_start=0, direction=
             lemma = token.lemma_.lower()
             if lemma in PROTECTED_WORDS:
                 continue
-            if lemma not in synonym_table:
+            # Domain nouns (kelp, lobster, ...) are the topic, not a hard word to replace.
+            is_domain, category = is_domain_noun(token, target_grade)
+            if is_domain:
+                PROTECTED_DOMAIN_NOUNS.append(
+                    {"word": token.text, "lemma": lemma, "category": category}
+                )
                 continue
-
             word_grade = grade_for_word(lemma, freq_table)
             # None means unknown frequency — don't treat as a safe swap target.
             if word_grade is None:
@@ -256,6 +301,10 @@ def find_candidates(passage, target_grade, pass_number=1, id_start=0, direction=
             else:
                 if not (0 < word_grade <= target_grade):
                     continue
+            # Not a domain noun or proper noun (those already continued above).
+            if lemma not in synonym_table:
+                _note_miss(lemma, token.pos_, sent.text, "not_in_table")
+                continue
 
             candidates.append(
                 {
@@ -268,6 +317,7 @@ def find_candidates(passage, target_grade, pass_number=1, id_start=0, direction=
                     "end": token.idx + len(token.text),
                     "word": token.text,
                     "lemma": lemma,
+                    "pos": token.pos_,
                     "tag": token.tag_,
                     "wn_pos": list(POS_TO_WN[token.pos_]),
                     "word_grade": word_grade,
@@ -509,7 +559,13 @@ def evaluate_candidate(candidate, target_grade, min_fit=MIN_FIT, allow_gray=Fals
     lemma = candidate["lemma"]
     entry = synonym_table.get(lemma)
     if entry is None:
-        # TODO: record miss in Redis (+ Cosmos backup) for the scheduled rebuild.
+        # Collected here and written once after the passage finishes.
+        _note_miss(
+            lemma,
+            candidate.get("pos"),
+            candidate.get("sentence"),
+            "not_in_table",
+        )
         append_miss(lemma)
         return reject(candidate, "not_in_table", **{"pass": pass_number})
 
@@ -851,7 +907,8 @@ def swap_target_band(target_grade):
 def score_passage(text, target_grade, mean_sl):
     # Shared Lexile→grade formula; sentence length FROZEN so only word choice moves.
     band = swap_target_band(target_grade)
-    score = estimate_grade(text, mean_sl=mean_sl)
+    # Swap stop rule follows USE_DOMAIN_ADJUSTED_SCORE. Raw score stays in estimate_grade.
+    score = planning_score(text, target_grade, mean_sl=mean_sl)
     mean_lf = score.mean_log_word_freq
     # Lexile is linear in mean_lf at fixed SL; invert band edges to lf bounds.
     lex_lo = grade_to_lexile(band.low)
@@ -1212,6 +1269,7 @@ def synonym_attested_in_sense(item):
 def lower_passage(passage, target_grade, stop_at_band=True):
     # Pass 1: words above the target. Pass 2: remaining in-band words if still high.
     # stop_at_band=False (headroom): apply all accepted swaps; always run pass 2.
+    PROTECTED_DOMAIN_NOUNS.clear()
     mean_sl = mean_sentence_length(passage)
 
     candidates_1 = find_candidates(passage, target_grade, pass_number=1)
@@ -1322,12 +1380,15 @@ def lower_passage(passage, target_grade, stop_at_band=True):
         "before": before,
         "after": after,
         "pass_summaries": pass_summaries,
+        "protected_domain_nouns": _unique_protected_domain_nouns(),
+        "misses": collected_misses(),
     }
 
 
 def raise_passage(passage, target_grade, stop_at_band=True):
     # direction="raise": one pass over easier-than-target words, swapping in
     # harder synonyms (same strict fit floor, no gray zone) until in band.
+    PROTECTED_DOMAIN_NOUNS.clear()
     mean_sl = mean_sentence_length(passage)
     candidates = find_candidates(passage, target_grade, direction="raise")
     evaluated = [
@@ -1355,6 +1416,8 @@ def raise_passage(passage, target_grade, stop_at_band=True):
                 "after": after,
             }
         ],
+        "protected_domain_nouns": _unique_protected_domain_nouns(),
+        "misses": collected_misses(),
     }
 
 
@@ -1404,9 +1467,16 @@ def main():
     print(f"Cosmos: {len(found)} hard word(s) found; not in Cosmos: {missing or 'none'}")
 
     # Headroom = max word-only drop (no band stop); default path unchanged.
+    clear_misses()
     result = lower_passage(
         passage, args.target_grade, stop_at_band=not args.headroom
     )
+    try:
+        from granted_shared.new_words_queue import record_misses
+
+        record_misses(result.get("misses") or collected_misses())
+    except Exception as exc:
+        print(f"new-words queue skipped: {exc}")
     log_name = "swap_headroom_log.txt" if args.headroom else "swap_log.txt"
     passage_name = "headroom_passage.txt" if args.headroom else "adjestedpassage.txt"
     log_swaps(
