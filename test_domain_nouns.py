@@ -3,7 +3,7 @@
 from pathlib import Path
 from types import SimpleNamespace
 
-from granted_shared.domain_nouns import is_domain_noun, protected_domain_nouns
+from wordtable.domain_nouns import is_domain_noun, protected_domain_nouns
 from reading_level.score import (
     GRADE_CEILING,
     GRADE_FLOOR,

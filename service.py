@@ -11,7 +11,15 @@ from the same code the swaps use at request time:
 POST /embed        {"items": [{"sentence", "start", "end"}]} -> {"vectors": [...]}
 POST /center       {"groups": [{"vectors": [...], "mean": optional}]} -> {"groups": [{"mean", "centered"}]}
 POST /word_grades  {"words": [...]} -> {"grades": {word: grade or null}}
-POST /score        {"texts": [...], "target_grade": optional} -> {"scores": [...]}
+
+Used by the GrantedReading app for all reading-level scoring:
+POST /score            {"texts": [...], "target_grade": optional} -> {"scores": [...]}
+POST /band             {"grade": "5", "widen": optional} -> {"label", "display", "low", "high", "center"}
+POST /vocab            {"grade": 5.0, "limit": optional} -> {"words": [...]}
+POST /lexile_to_grade  {"lexiles": [...]} -> {"grades": [...]}
+POST /sentences        {"texts": [...]} -> {"sentences": [[...], ...]}
+Errors are 400 with "error_type": "invalid_grade" (bad grade) or
+"reading_level" (scoring couldn't run; "reason" says why).
 
 GECToR itself (endpoint.py) runs next to this app as a Python 3.7 helper on
 localhost; see the Dockerfile. If ADJUST_API_KEY is set, callers must send
@@ -41,6 +49,7 @@ logging.getLogger("azure").setLevel(logging.WARNING)
 logger = logging.getLogger("service")
 
 import leveler  # noqa: E402  (after logging setup so its import-time logs show)
+from wordtable.vectors import EMBEDDING_MODEL, VECTOR_DIM  # noqa: E402
 
 API_KEY = (os.getenv("ADJUST_API_KEY") or "").strip()
 # endpoint.py (GECToR) inside the same container; never exposed publicly.
@@ -55,7 +64,7 @@ leveler.preload_async()
 def _reconcile_new_words():
     """Background startup: rebuild Redis from Cosmos. Cosmos wins every disagreement."""
     try:
-        from granted_shared.new_words_queue import reconcile_redis_from_cosmos
+        from wordtable.new_words_queue import reconcile_redis_from_cosmos
 
         reconcile_redis_from_cosmos()
     except Exception as exc:
@@ -81,6 +90,8 @@ def health():
         "ok": True,
         "models_loaded": "swap" in leveler._state,
         "boot_time": BOOT_TIME,
+        "embedding_model": EMBEDDING_MODEL,
+        "vector_dim": VECTOR_DIM,
     })
 
 
@@ -125,6 +136,7 @@ MAX_EMBED_ITEMS = 256
 MAX_CENTER_GROUPS = 1000
 MAX_WORDS = 5000
 MAX_TEXTS = 100
+MAX_VOCAB = 2000
 
 
 def _list_field(body, name, limit):
@@ -153,7 +165,7 @@ def embed():
     sw = leveler._load()
     if sw is None:
         return jsonify({"error": "models unavailable"}), 503
-    from granted_shared.vectors import EMBEDDING_MODEL, VECTOR_DIM, embed_target
+    from wordtable.vectors import embed_target
 
     vectors = []
     for i, item in enumerate(items):
@@ -180,7 +192,7 @@ def center():
     if groups is None:
         return jsonify({"error": f"groups must be a list of 1-{MAX_CENTER_GROUPS}"}), 400
     import numpy as np
-    from granted_shared.vectors import center_vector
+    from wordtable.vectors import center_vector
 
     out = []
     for i, group in enumerate(groups):
@@ -238,9 +250,96 @@ def score():
             scores = [asdict(rl_score.estimate_grade(str(t))) for t in texts]
         else:
             scores = [rl_score.report_as_json(rl_score.analyze_passage(str(t), target)) for t in texts]
-    except (ReadingLevelError, ValueError) as exc:
-        return jsonify({"error": str(exc)}), 400
+    except ReadingLevelError as exc:
+        return _reading_level_error(exc)
+    except ValueError as exc:
+        return _invalid_grade(exc)
     return jsonify({"scores": scores})
+
+
+def _invalid_grade(exc):
+    return jsonify({"error": str(exc), "error_type": "invalid_grade"}), 400
+
+
+def _reading_level_error(exc):
+    return jsonify({
+        "error": str(exc), "error_type": "reading_level", "reason": getattr(exc, "reason", None),
+    }), 400
+
+
+@app.post("/band")
+def band():
+    """Target band for a grade ("K", "5", "grade_5", 5). Optional widen adds +/- tolerance."""
+    if not _authorized():
+        return jsonify({"error": "unauthorized"}), 401
+    body = request.get_json(silent=True) or {}
+    from reading_level import score as rl_score
+
+    try:
+        result = rl_score.target_band(body.get("grade"))
+        if body.get("widen") is not None:
+            result = rl_score.widen(result, float(body["widen"]))
+    except (TypeError, ValueError) as exc:
+        return _invalid_grade(exc)
+    return jsonify({
+        "label": result.label, "display": result.display,
+        "low": result.low, "high": result.high, "center": result.center,
+    })
+
+
+@app.post("/vocab")
+def vocab():
+    """Words that sit at a grade (numeric, e.g. a band center), for prompts."""
+    if not _authorized():
+        return jsonify({"error": "unauthorized"}), 401
+    body = request.get_json(silent=True) or {}
+    try:
+        grade = float(body.get("grade"))
+        limit = body.get("limit")
+        limit = None if limit is None else int(limit)
+        if limit is not None and not 0 < limit <= MAX_VOCAB:
+            raise ValueError(f"limit must be 1-{MAX_VOCAB}")
+    except (TypeError, ValueError) as exc:
+        return _invalid_grade(exc)
+    from reading_level import ReadingLevelError
+    from reading_level.word_frequency import vocab_for_level
+
+    try:
+        return jsonify({"words": vocab_for_level(grade, limit=limit)})
+    except ReadingLevelError as exc:
+        return _reading_level_error(exc)
+
+
+@app.post("/lexile_to_grade")
+def lexile_to_grade():
+    """Grade (0-12) for each Lexile number."""
+    if not _authorized():
+        return jsonify({"error": "unauthorized"}), 401
+    body = request.get_json(silent=True) or {}
+    lexiles = _list_field(body, "lexiles", MAX_WORDS)
+    if lexiles is None:
+        return jsonify({"error": f"lexiles must be a list of 1-{MAX_WORDS}"}), 400
+    from reading_level import score as rl_score
+
+    try:
+        grades = [rl_score.lexile_to_grade(float(x)) for x in lexiles]
+    except (TypeError, ValueError):
+        return jsonify({"error": "lexiles must be numbers"}), 400
+    return jsonify({"grades": grades})
+
+
+@app.post("/sentences")
+def sentences():
+    """Split each text into sentences the same way scoring counts them."""
+    if not _authorized():
+        return jsonify({"error": "unauthorized"}), 401
+    body = request.get_json(silent=True) or {}
+    texts = _list_field(body, "texts", MAX_TEXTS)
+    if texts is None:
+        return jsonify({"error": f"texts must be a list of 1-{MAX_TEXTS}"}), 400
+    from reading_level.sentences import split_sentences
+
+    return jsonify({"sentences": [split_sentences(str(t)) for t in texts]})
 
 
 @app.post("/adjust")

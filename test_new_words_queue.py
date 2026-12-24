@@ -2,7 +2,7 @@
 
 from azure.cosmos.exceptions import CosmosResourceExistsError, CosmosResourceNotFoundError
 
-from granted_shared import new_words_queue as queue
+from wordtable import new_words_queue as queue
 
 
 class FakeCosmos:

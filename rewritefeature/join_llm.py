@@ -12,7 +12,7 @@ import logging
 import re
 from collections import Counter
 
-from granted_shared import runpod_llm
+import runpod_llm
 
 logger = logging.getLogger(__name__)
 

@@ -74,7 +74,7 @@ def _load():
             import adjustment
             import join
             import swap
-            from granted_shared import cosmos_words, lexicon
+            from wordtable import cosmos_words, lexicon
 
             # Preload WordNet corpus + Cosmos client now so the first /adjust
             # request doesn't pay for parsing WordNet or opening the TLS pool.
@@ -321,7 +321,7 @@ def swap_passage(passage: str, reading_level, protected_terms=None, run_id=None)
             }
         )
         try:
-            from granted_shared.new_words_queue import record_misses_in_background
+            from wordtable.new_words_queue import record_misses_in_background
 
             record_misses_in_background(result.get("misses") or sw.collected_misses())
         except Exception:
@@ -581,7 +581,7 @@ def adjust(passage: str, reading_level, protected_terms=None, run_id=None) -> tu
         )
         # Queue after the result is ready so a slow Redis/Cosmos write cannot delay the teacher.
         try:
-            from granted_shared.new_words_queue import record_misses_in_background
+            from wordtable.new_words_queue import record_misses_in_background
 
             record_misses_in_background(result.get("misses") or sw.collected_misses())
         except Exception:

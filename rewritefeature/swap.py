@@ -23,20 +23,20 @@ from transformers import AutoModel, AutoTokenizer, DistilBertForMaskedLM
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
-if HERE not in sys.path:
-    sys.path.insert(0, HERE)
+for path in (ROOT, HERE):
+    if path not in sys.path:
+        sys.path.insert(0, path)
 
-# reading_level and granted_shared come from the installed granted-shared package.
-from granted_shared import cosmos_words
-from granted_shared.lexicon import POS_TO_WN, discover_missing_lemmas
-from granted_shared.vectors import (
+from wordtable import cosmos_words
+from wordtable.lexicon import POS_TO_WN, discover_missing_lemmas
+from wordtable.vectors import (
     EMBEDDING_MODEL,
     VECTOR_DIM,
     center_vector,
     embed_target,
     sense_entries,
 )
-from granted_shared.domain_nouns import is_domain_noun
+from wordtable.domain_nouns import is_domain_noun
 from reading_level.score import (
     Band,
     LEXILE_COEF_SENTENCE_LENGTH,
@@ -1472,7 +1472,7 @@ def main():
         passage, args.target_grade, stop_at_band=not args.headroom
     )
     try:
-        from granted_shared.new_words_queue import record_misses
+        from wordtable.new_words_queue import record_misses
 
         record_misses(result.get("misses") or collected_misses())
     except Exception as exc:

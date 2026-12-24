@@ -30,7 +30,7 @@ from split import split_pipeline
 from join import join_pipeline
 from join_llm import llm_joiner
 from swap import raise_passage
-from granted_shared.domain_nouns import protected_domain_nouns
+from wordtable.domain_nouns import protected_domain_nouns
 from reading_level.score import (
     LEXILE_COEF_SENTENCE_LENGTH,
     LEXILE_COEF_WORD_FREQ,
@@ -474,7 +474,7 @@ def main():
     print(f"Cosmos: {len(found)} hard word(s) found; not in Cosmos: {missing or 'none'}")
     result = adjust_passage(passage, args.target_grade)
     try:
-        from granted_shared.new_words_queue import record_misses
+        from wordtable.new_words_queue import record_misses
 
         record_misses(result.get("misses") or [])
     except Exception as exc:

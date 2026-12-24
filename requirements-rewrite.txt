@@ -1,10 +1,7 @@
 # Rewrite pipeline (service.py, leveler.py, rewritefeature/).
 # Installed into its own modern-Python venv (/opt/rewrite) — GECToR keeps its
-# Python 3.7 pins in requirements.txt. Versions match the GrantedReading venv.
-#
-# granted-shared: embedding, Cosmos word, lexicon, RunPod and reading_level code
-# (github.com/grantedtechnologies/granted-shared; pinned to a tag).
-granted-shared @ git+https://github.com/grantedtechnologies/granted-shared.git@v0.2.0
+# Python 3.7 pins in requirements.txt. reading_level/ and wordtable/ are part
+# of this repo, not installed packages.
 flask==3.1.3
 gunicorn==23.0.0
 python-dotenv==1.2.3
