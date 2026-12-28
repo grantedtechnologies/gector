@@ -11,6 +11,7 @@ from the same code the swaps use at request time:
 POST /embed        {"items": [{"sentence", "start", "end"}]} -> {"vectors": [...]}
 POST /center       {"groups": [{"vectors": [...], "mean": optional}]} -> {"groups": [{"mean", "centered"}]}
 POST /word_grades  {"words": [...]} -> {"grades": {word: grade or null}}
+POST /fit          {"items": [{"sentence", "start", "end", "replacement"}]} -> {"fits": [...]}
 
 Used by the GrantedReading app for all reading-level scoring:
 POST /score            {"texts": [...], "target_grade": optional} -> {"scores": [...]}
@@ -224,6 +225,40 @@ def word_grades():
 
     table = get_default_table()
     return jsonify({"grades": {str(w): grade_for_word(str(w), table) for w in words}})
+
+
+@app.post("/fit")
+def fit():
+    """Masked-LM fit of a replacement in the same slot the swapper scores.
+
+    fit = logprob(replacement) - logprob(original). Used by the phrase builder
+    so stored phrases meet the same MIN_FIT floor as runtime swaps.
+    """
+    if not _authorized():
+        return jsonify({"error": "unauthorized"}), 401
+    body = request.get_json(silent=True) or {}
+    items = _list_field(body, "items", MAX_EMBED_ITEMS)
+    if items is None:
+        return jsonify({"error": f"items must be a list of 1-{MAX_EMBED_ITEMS}"}), 400
+    sw = leveler._load()
+    if sw is None:
+        return jsonify({"error": "models unavailable"}), 503
+    fits = []
+    for i, item in enumerate(items):
+        try:
+            sentence = str(item["sentence"])
+            start, end = int(item["start"]), int(item["end"])
+            replacement = str(item["replacement"])
+        except (KeyError, TypeError, ValueError):
+            return jsonify({"error": f"items[{i}] needs sentence, start, end, replacement"}), 400
+        original = sentence[start:end]
+        orig_lp = sw.masked_logprob(sentence, start, end, original, sw.tokenizer, sw.mlm_model)
+        new_lp = sw.masked_logprob(sentence, start, end, replacement, sw.tokenizer, sw.mlm_model)
+        if orig_lp is None or new_lp is None:
+            fits.append(None)
+        else:
+            fits.append(new_lp - orig_lp)
+    return jsonify({"fits": fits})
 
 
 @app.post("/score")

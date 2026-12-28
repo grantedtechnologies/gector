@@ -136,6 +136,10 @@ def _hard_lemmas(sw, passage, grade):
     # Every hard lemma that actually has an easier synonym in WordNet.
     lexicon = _state["lexicon"]
     raw = lexicon.discover_missing_lemmas(passage, grade, {}, sw.nlp, sw.freq_table)
+    # Phrases can replace a word that has no easier WordNet synonym, so fetch
+    # every hard lemma when USE_PHRASES is on.
+    if getattr(sw, "use_phrases", lambda: False)():
+        return raw
     return [
         w for w in raw
         if _has_usable_synonym(

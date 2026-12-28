@@ -289,7 +289,8 @@ def verify(sentence_text, model=None):
         return False
 
     for child in root.children:
-        if child.dep_ in ("nsubj", "nsubjpass"):
+        # csubj / csubjpass cover gerund subjects like "Helping her move out was a gift".
+        if child.dep_ in ("nsubj", "nsubjpass", "csubj", "csubjpass"):
             return True
 
     return False

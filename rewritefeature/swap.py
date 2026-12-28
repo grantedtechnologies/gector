@@ -58,7 +58,13 @@ MARGIN = 0.10  # top sense must beat 2nd sense by this much, or merge only if al
 MIN_FIT = -2.25  # accepted as-is
 MIN_FIT_GRAY = -3.5  # -3.5 <= fit < -2.25 = provisional: only kept if a grammar repair fixes it (grammar near-misses like "at morning" / "an baby"; meaning errors like "attended" won't be changed by repair and get reverted). Exception: lower_passage pass 3 keeps them unconfirmed when the passage is still above band.
 MIN_FIT_PASS2 = 0.0  # pass 2 only allows swaps that sound at least as natural as the original; no gray zone
-MIN_FIT_NEIGHBOR = -1.0  # hypernym / similar_to lemmas need a tighter fit than synset mates
+MIN_FIT_NEIGHBOR = 0.0  # hypernym / similar_to lemmas must sound at least as natural as the original
+MIN_FIT_PHRASE = -1.0  # default phrase floor; override with PHRASE_MIN_FIT
+# Light verbs are too vague to stand in as neighbor replacements.
+BLOCKED_NEIGHBORS = {
+    "be", "have", "do", "get", "go", "make", "take", "give", "put", "set",
+}
+SOURCE_RANK = {"synonym": 0, "phrase": 1, "neighbor": 2}
 MIN_IMPACT = 0.15  # 0.3 blocked good swaps like selected -> chose (0.226); 0.15 still blocks no-gain swaps.
 FIT_TIE = 0.5  # among full fixes, grades only break ties within this of the best fit
 # Swap stop band is tighter than score.py's ±0.5 display band — aim nearer the target center.
@@ -126,6 +132,22 @@ mlm_model.eval()
 # (leveler.py per request, or use_cosmos_words below for command-line runs).
 synonym_table, sense_matrix, word_means = {}, np.zeros((0, VECTOR_DIM), dtype=np.float32), {}
 freq_table = get_default_table()
+
+# Experiment counters. Selection logic is unchanged; these only record what B saw.
+PHRASE_CANDIDATES_CONSIDERED = 0
+PHRASE_CANDIDATES_REJECTED = {}
+PHRASE_CANDIDATES_APPLIED = 0
+
+
+def reset_phrase_stats():
+    global PHRASE_CANDIDATES_CONSIDERED, PHRASE_CANDIDATES_APPLIED
+    PHRASE_CANDIDATES_CONSIDERED = 0
+    PHRASE_CANDIDATES_APPLIED = 0
+    PHRASE_CANDIDATES_REJECTED.clear()
+
+
+def _note_phrase_reject(reason):
+    PHRASE_CANDIDATES_REJECTED[reason] = PHRASE_CANDIDATES_REJECTED.get(reason, 0) + 1
 
 
 def use_cosmos_words(passage, target_grade):
@@ -321,6 +343,7 @@ def find_candidates(passage, target_grade, pass_number=1, id_start=0, direction=
                     "tag": token.tag_,
                     "wn_pos": list(POS_TO_WN[token.pos_]),
                     "word_grade": word_grade,
+                    "has_dobj": any(child.dep_ == "dobj" for child in token.children),
                 }
             )
             next_id += 1
@@ -370,7 +393,41 @@ def intersect_senses(senses):
         ),
         "CanSwap": True,
         "Blocked": False,
+        "PhraseSynonyms": _union_phrases(senses),
+        "PhraseStatus": _merged_phrase_status(senses),
     }
+
+
+def _union_phrases(senses):
+    # Keep a phrase only when every merged sense lists it, so an ambiguous
+    # cluster does not pick up a phrase that fits only one meaning.
+    maps = []
+    for sense in senses:
+        items = {}
+        for grade_key, rows in (sense.get("PhraseSynonyms") or {}).items():
+            for row in rows or []:
+                if isinstance(row, dict) and row.get("phrase"):
+                    items[row["phrase"]] = (str(grade_key), row)
+        maps.append(items)
+    if not maps:
+        return {}
+    shared = set(maps[0])
+    for mapping in maps[1:]:
+        shared &= set(mapping)
+    buckets = {}
+    for phrase in shared:
+        grade, row = maps[0][phrase]
+        buckets.setdefault(grade, []).append(row)
+    return buckets
+
+
+def _merged_phrase_status(senses):
+    statuses = {(s.get("PhraseStatus") or "").strip().lower() for s in senses}
+    if statuses == {"live"}:
+        return "live"
+    if "live" in statuses or "built" in statuses:
+        return "built"
+    return ""
 
 
 def pick_sense(candidate, entry):
@@ -419,8 +476,21 @@ def pick_sense(candidate, entry):
     top_score, top_sense = scored[0]
     second = scored[1][0] if len(scored) > 1 else -1.0
     confidence = top_score - second
-    if confidence >= MARGIN:
+    needed = MARGIN
+    # Config E: an uncommon sense needs a clearer win than the usual MARGIN.
+    if _flag("SENSE_PRIOR", False):
+        common = _most_common_synset(lemma, top_sense.get("POS"))
+        if common and top_sense.get("Synset") != common:
+            needed = 2 * MARGIN
+    if confidence >= needed:
         return top_sense, confidence, None
+
+    # An uncommon sense that missed the 2x MARGIN prior must not come back
+    # through the usual merge path. dish -> bag is this case: margin 0.145
+    # beats MARGIN 0.10, but not 2 x MARGIN, and the cluster is only that
+    # one uncommon sense.
+    if needed > MARGIN:
+        return None, confidence, "low_confidence"
 
     # Ambiguous: merge only if every nearby sense is swap-eligible.
     cluster = [sense for score, sense in scored if score >= top_score - MARGIN]
@@ -438,11 +508,17 @@ def pick_best_synonym(fitted, target_grade):
         # Naturalness beats grade precision (used a map > applied a map).
         best_fit = max(row["fit"] for row in full_fixes)
         tied = [row for row in full_fixes if row["fit"] >= best_fit - FIT_TIE]
-        tied.sort(key=lambda row: (abs(row["syn_grade"] - target_grade), -row["fit"]))
+        # Source wins first (synonym > phrase > neighbor), then grade closeness.
+        tied.sort(key=lambda row: (
+            SOURCE_RANK.get(row.get("source"), 9),
+            abs(row["syn_grade"] - target_grade),
+            -row["fit"],
+            row.get("synonym") or "",
+        ))
         chosen = tied[0]
         chosen["full_fix"] = True
         return chosen
-    fitted.sort(key=lambda row: (row["impact"], row["fit"]), reverse=True)
+    fitted.sort(key=lambda row: (row["impact"], row["fit"], row.get("synonym") or ""), reverse=True)
     chosen = fitted[0]
     chosen["full_fix"] = False
     return chosen
@@ -455,20 +531,146 @@ def pick_harder_synonym(fitted, word_grade):
     pool = preferred or fitted
     best_fit = max(row["fit"] for row in pool)
     tied = [row for row in pool if row["fit"] >= best_fit - FIT_TIE]
-    tied.sort(key=lambda row: (row["syn_grade"] - word_grade, -row["fit"]))
+    tied.sort(key=lambda row: (row["syn_grade"] - word_grade, -row["fit"], row.get("synonym") or ""))
     chosen = tied[0]
     chosen["full_fix"] = bool(preferred)
     return chosen
 
 
+def _flag(name, default=False):
+    raw = (os.getenv(name) or "").strip().lower()
+    if not raw:
+        return default
+    return raw in ("1", "true", "yes")
+
+
+def use_phrases():
+    return _flag("USE_PHRASES", False)
+
+
+def phrase_min_fit():
+    # Sweep setting: how weak a phrase fit may be before phrase_poor_fit.
+    raw = (os.getenv("PHRASE_MIN_FIT") or "").strip()
+    if not raw:
+        return MIN_FIT_PHRASE
+    return float(raw)
+
+
+def min_grade_gap():
+    # Default 1 keeps the old rule: replacement grade must be strictly easier.
+    # MIN_GRADE_GAP=2 means the replacement must be at least 2 grades easier.
+    raw = (os.getenv("MIN_GRADE_GAP") or "").strip()
+    if not raw:
+        return 1
+    return max(1, int(raw))
+
+
+def _easier_enough(grade, word_grade):
+    if word_grade is None:
+        return False
+    return (word_grade - grade) >= min_grade_gap()
+
+
+def _sense_has_phrases(sense):
+    return phrases_allowed(sense) and any((sense.get("PhraseSynonyms") or {}).values())
+
+
+def _most_common_synset(lemma, pos):
+    # WordNet lists the most common sense first for that POS.
+    try:
+        from nltk.corpus import wordnet
+
+        # Satellite adjectives ("s") share the adjective list in WordNet.
+        lookup = "a" if pos == "s" else pos
+        synsets = wordnet.synsets(lemma, pos=lookup)
+    except Exception:
+        return None
+    return synsets[0].name() if synsets else None
+
+
+def phrases_allowed(sense):
+    # Production uses only reviewed "live" phrases. The experiment may also
+    # use "built" phrases when ALLOW_UNREVIEWED_PHRASES is on.
+    status = (sense.get("PhraseStatus") or "").strip().lower()
+    if status == "live":
+        return True
+    return status == "built" and _flag("ALLOW_UNREVIEWED_PHRASES", False)
+
+
+def inflect_phrase(phrase, head, tag):
+    # Inflect only the head word; the rest of the phrase stays as written.
+    inflected_head = inflect_synonym(head, tag)
+    if inflected_head is None:
+        return None
+    parts = phrase.split()
+    replaced = False
+    out = []
+    for part in parts:
+        bare = part.lower().strip(".,;:!?")
+        if not replaced and bare == head.lower():
+            out.append(inflected_head)
+            replaced = True
+        else:
+            out.append(part)
+    return " ".join(out) if replaced else None
+
+
+def phrase_impact(phrase, original):
+    words = [w for w in phrase.split() if w]
+    if not words:
+        return None
+    average = sum(freq_table.logfreq(w) for w in words) / len(words)
+    return average - freq_table.logfreq(original)
+
+
+def phrase_head_pos_ok(sentence, start, end, inflected, head, original_pos):
+    # Substitute the phrase, parse, and require the head to keep the original POS.
+    new_text = sentence[:start] + inflected + sentence[end:]
+    doc = nlp(new_text)
+    head_l = (head or "").lower()
+    for tok in doc:
+        if tok.idx < start or tok.idx >= start + len(inflected):
+            continue
+        if tok.lemma_.lower() == head_l or tok.text.lower() == head_l:
+            return tok.pos_ == original_pos
+    return False
+
+
+def phrase_candidates(sense, candidate, target_grade):
+    # Easier phrases for this sense, skipping intransitive phrases after a verb with an object.
+    if not use_phrases() or not phrases_allowed(sense):
+        return []
+    word_grade = candidate.get("word_grade")
+    rows = []
+    for grade_key, items in (sense.get("PhraseSynonyms") or {}).items():
+        grade = int(grade_key)
+        if not _easier_enough(grade, word_grade):
+            continue
+        for item in items or []:
+            if not isinstance(item, dict):
+                continue
+            if candidate.get("has_dobj") and not item.get("transitive_ok"):
+                continue
+            phrase = (item.get("phrase") or "").strip()
+            head = (item.get("head") or "").strip()
+            if phrase and head:
+                rows.append((phrase, head, grade))
+    return rows
+
+
 def choose_synonym(sense, candidate, target_grade, min_fit=MIN_FIT, allow_gray=False, direction="lower"):
-    # Easier than the original; among full fixes, naturalness beats grade precision.
-    # direction="raise": harder than the original instead (no gray zone).
+    # Priority when lowering: true synonyms, then phrases, then neighbor words.
+    # direction="raise": harder synonyms only (phrases are a lowering tool).
+    global PHRASE_CANDIDATES_CONSIDERED, PHRASE_CANDIDATES_APPLIED
     word_grade = candidate.get("word_grade")
     raise_level = direction == "raise"
     easier = []
     seen = set()
-    for source, field in (("synonym", "Synonyms"), ("neighbor", "NeighborSynonyms")):
+    sources = (("synonym", "Synonyms"),) if raise_level else (
+        ("synonym", "Synonyms"),
+        ("neighbor", "NeighborSynonyms"),
+    )
+    for source, field in sources:
         for grade_key, words in (sense.get(field) or {}).items():
             grade = int(grade_key)
             if word_grade is None:
@@ -476,15 +678,19 @@ def choose_synonym(sense, candidate, target_grade, min_fit=MIN_FIT, allow_gray=F
             if raise_level:
                 if grade <= word_grade or grade > target_grade + RAISE_MAX_OVER_TARGET:
                     continue
-            elif grade >= word_grade:
+            elif not _easier_enough(grade, word_grade):
                 continue
             for syn in words or []:
                 if syn in seen:
                     continue
+                if source == "neighbor" and syn.lower() in BLOCKED_NEIGHBORS:
+                    continue
                 seen.add(syn)
                 easier.append((syn, grade, source))
 
-    if not easier:
+    phrases = [] if raise_level else phrase_candidates(sense, candidate, target_grade)
+    PHRASE_CANDIDATES_CONSIDERED += len(phrases)
+    if not easier and not phrases:
         return None, "no_harder_synonym" if raise_level else "no_easier_synonym", []
 
     rel_start = candidate["start"] - candidate["sent_start"]
@@ -500,39 +706,85 @@ def choose_synonym(sense, candidate, target_grade, min_fit=MIN_FIT, allow_gray=F
 
     orig_lf = freq_table.logfreq(original)
     tried = []
-    clean = []
-    gray = []
-    for syn, grade, source in easier:
-        inflected = inflect_synonym(syn, candidate["tag"])
-        if inflected is None:
-            continue
-        syn_lp = masked_logprob(
-            sentence, rel_start, rel_end, inflected, tokenizer, mlm_model
-        )
-        if syn_lp is None:
-            continue
-        fit = syn_lp - orig_lp
-        impact = freq_table.logfreq(inflected) - orig_lf
-        row = {
-            "synonym": inflected,
-            "base": syn,
-            "syn_grade": grade,
-            "fit": fit,
-            "impact": impact,
-            "source": source,
-        }
-        tried.append(row)
-        # Flipped for raise: the synonym must be clearly RARER than the original.
-        if raise_level:
-            if impact > -MIN_IMPACT:
+    phrase_pos_fail = False
+    phrase_fit_fail = False
+
+    def _score_pool(pool, phrase_mode=False):
+        nonlocal phrase_pos_fail, phrase_fit_fail
+        clean, gray = [], []
+        for item in pool:
+            if phrase_mode:
+                phrase, head, grade = item
+                inflected = inflect_phrase(phrase, head, candidate["tag"])
+                source = "phrase"
+                base = phrase
+            else:
+                syn, grade, source = item
+                inflected = inflect_synonym(syn, candidate["tag"])
+                base = syn
+            if inflected is None:
                 continue
-        elif impact < MIN_IMPACT:
-            continue
-        fit_floor = min_fit if source == "synonym" else max(min_fit, MIN_FIT_NEIGHBOR)
-        if fit >= fit_floor:
-            clean.append(row)
-        elif allow_gray and not raise_level and fit >= MIN_FIT_GRAY:
-            gray.append(row)
+            if phrase_mode and not phrase_head_pos_ok(
+                sentence, rel_start, rel_end, inflected, head, candidate.get("pos")
+            ):
+                phrase_pos_fail = True
+                tried.append({
+                    "synonym": inflected, "base": base, "syn_grade": grade,
+                    "fit": None, "impact": None, "source": "phrase",
+                    "reject": "pos_mismatch",
+                })
+                _note_phrase_reject("pos_mismatch")
+                continue
+            syn_lp = masked_logprob(
+                sentence, rel_start, rel_end, inflected, tokenizer, mlm_model
+            )
+            if syn_lp is None:
+                continue
+            fit = syn_lp - orig_lp
+            impact = phrase_impact(inflected, original) if phrase_mode else (
+                freq_table.logfreq(inflected) - orig_lf
+            )
+            if impact is None:
+                continue
+            row = {
+                "synonym": inflected,
+                "base": base,
+                "syn_grade": grade,
+                "fit": fit,
+                "impact": impact,
+                "source": source,
+                "token_delta": max(0, _token_count(inflected) - 1),
+            }
+            tried.append(row)
+            if raise_level:
+                if impact > -MIN_IMPACT:
+                    continue
+            elif impact < MIN_IMPACT:
+                continue
+            if source == "phrase":
+                # Phrases use PHRASE_MIN_FIT; pass 2 still uses the stricter min_fit.
+                fit_floor = max(min_fit, phrase_min_fit())
+            elif source == "neighbor":
+                fit_floor = max(min_fit, MIN_FIT_NEIGHBOR)
+            else:
+                fit_floor = min_fit
+            if fit >= fit_floor:
+                clean.append(row)
+            elif allow_gray and not raise_level and source != "phrase" and fit >= MIN_FIT_GRAY:
+                gray.append(row)
+            elif phrase_mode:
+                phrase_fit_fail = True
+                _note_phrase_reject("phrase_poor_fit")
+        return clean, gray
+
+    # Try true synonyms first. Phrases only if no synonym passed. Neighbors last.
+    synonym_pool = [row for row in easier if row[2] == "synonym"]
+    neighbor_pool = [row for row in easier if row[2] == "neighbor"]
+    clean, gray = _score_pool(synonym_pool)
+    if not clean and not (allow_gray and gray) and phrases:
+        clean, gray = _score_pool(phrases, phrase_mode=True)
+    if not clean and not (allow_gray and gray) and neighbor_pool:
+        clean, gray = _score_pool(neighbor_pool)
 
     if clean:
         if raise_level:
@@ -540,16 +792,22 @@ def choose_synonym(sense, candidate, target_grade, min_fit=MIN_FIT, allow_gray=F
         else:
             chosen = pick_best_synonym(clean, target_grade)
         chosen["provisional"] = False
+        if chosen.get("source") == "phrase":
+            PHRASE_CANDIDATES_APPLIED += 1
         return chosen, None, tried
 
     if allow_gray and gray:
         # Best fit in the gray zone; GECToR must later confirm it.
-        gray.sort(key=lambda row: row["fit"], reverse=True)
+        gray.sort(key=lambda row: (row["fit"], row.get("synonym") or ""), reverse=True)
         chosen = gray[0]
         chosen["full_fix"] = chosen["syn_grade"] <= target_grade
         chosen["provisional"] = True
         return chosen, None, tried
 
+    if phrase_fit_fail:
+        return None, "phrase_poor_fit", tried
+    if phrase_pos_fail:
+        return None, "pos_mismatch", tried
     return None, "poor_fit", tried
 
 
@@ -577,10 +835,29 @@ def evaluate_candidate(candidate, target_grade, min_fit=MIN_FIT, allow_gray=Fals
             candidate, sense_reason or "low_confidence", **{"pass": pass_number}
         )
 
-    if not sense.get("CanSwap") or sense.get("Blocked"):
+    if sense.get("Blocked"):
         return reject(
             candidate,
             "cannot_swap",
+            sense=sense.get("Synset"),
+            **{"pass": pass_number},
+        )
+    # A sense with phrases can still swap even if it has no synonyms or thin
+    # sentences. Blocked senses were already rejected above. Low-confidence
+    # sense picking is unchanged.
+    phrase_ready = use_phrases() and _sense_has_phrases(sense)
+    if not sense.get("CanSwap") and not phrase_ready:
+        entries = sense_entries(entry)
+        pos = sense.get("POS")
+        sole = sum(1 for other in entries if other.get("POS") == pos) == 1
+        enough = sense.get("NumSentences", 0) >= 5 or sole
+        has_replacement = bool(sense.get("Synonyms")) and any((sense.get("Synonyms") or {}).values())
+        reason = "too_few_sentences" if not enough else "no_synonyms"
+        if enough and has_replacement:
+            reason = "cannot_swap"
+        return reject(
+            candidate,
+            reason,
             sense=sense.get("Synset"),
             **{"pass": pass_number},
         )
@@ -617,6 +894,7 @@ def evaluate_candidate(candidate, target_grade, min_fit=MIN_FIT, allow_gray=Fals
         "impact": chosen["impact"],
         "full_fix": chosen["full_fix"],
         "source": chosen["source"],
+        "token_delta": chosen.get("token_delta") or 0,
         "provisional": chosen["provisional"],
         "tried": tried,
         "status": "ok",
@@ -630,9 +908,14 @@ def evaluate_candidate(candidate, target_grade, min_fit=MIN_FIT, allow_gray=Fals
 def rank_swaps(evaluated, direction="lower"):
     # Clean swaps first (by impact), then provisional gray-zone swaps (by impact).
     # direction="raise": impact is negative, so the most negative goes first.
+    # Token position breaks remaining ties so repeated runs pick the same swap.
     ok = [item for item in evaluated if item.get("status") == "ok"]
     sign = 1 if direction == "raise" else -1
-    ok.sort(key=lambda item: (item.get("provisional", False), sign * item["impact"]))
+    ok.sort(key=lambda item: (
+        item.get("provisional", False),
+        sign * item["impact"],
+        item.get("start") or 0,
+    ))
     return ok
 
 
@@ -874,7 +1157,10 @@ def apply_swaps(passage, swaps):
     for start, end, new in replacements:
         text = text[:start] + new + text[end:]
 
-    expected_delta = sum(item.get("repair_token_delta") or 0 for item in swaps)
+    expected_delta = sum(
+        (item.get("repair_token_delta") or 0) + (item.get("token_delta") or 0)
+        for item in swaps
+    )
     actual_delta = _token_count(text) - _token_count(passage)
     if actual_delta != expected_delta:
         raise ValueError(
@@ -905,8 +1191,11 @@ def swap_target_band(target_grade):
 
 
 def score_passage(text, target_grade, mean_sl):
-    # Shared Lexile→grade formula; sentence length FROZEN so only word choice moves.
+    # Shared Lexile→grade formula. Phrases add words, so with USE_PHRASES the
+    # sentence length is measured on this text instead of the frozen length.
     band = swap_target_band(target_grade)
+    if use_phrases():
+        mean_sl = mean_sentence_length(text)
     # Swap stop rule follows USE_DOMAIN_ADJUSTED_SCORE. Raw score stays in estimate_grade.
     score = planning_score(text, target_grade, mean_sl=mean_sl)
     mean_lf = score.mean_log_word_freq
@@ -1001,7 +1290,9 @@ def reason_blurb(reason):
         "embed_failed": "we could not embed this word in its sentence",
         "no_vectors": "matching senses exist, but none have a usable stored vector",
         "low_confidence": "the top meaning did not beat the runner-up by enough (MARGIN), so we refused to guess",
-        "cannot_swap": "this sense is not swap-eligible (blocked, too few example sentences, or no synonyms at build time)",
+        "cannot_swap": "this sense is blocked",
+        "no_synonyms": "this sense has no synonyms or phrases",
+        "too_few_sentences": "this sense does not have enough example sentences to swap",
         "no_easier_synonym": "the chosen sense has no synonym easier than this word's own grade",
         "poor_fit": "easier synonyms existed, but none passed MIN_FIT / MIN_IMPACT in this sentence",
         "gray_zone_not_repaired": "fit was in the gray zone, but grammar repair did not change the sentence",
