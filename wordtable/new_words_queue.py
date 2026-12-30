@@ -69,17 +69,11 @@ def get_new_container():
     global _new_container
     if _new_container is not None:
         return _new_container
-    from azure.cosmos import CosmosClient
-
-    uri = cosmos_words._env("cosmos_uri")
-    key = cosmos_words._env("cosmos_key")
     database = cosmos_words._env("cosmos_database_name")
     container = (os.getenv("cosmos_container2") or "").strip()
-    if not (uri and key and database and container):
+    if not (database and container):
         raise RuntimeError("cosmos newWords settings are incomplete")
-    client = CosmosClient(
-        uri,
-        credential=key,
+    client = cosmos_words.get_client(
         connection_timeout=TIMEOUT_SECONDS,
         timeout=TIMEOUT_SECONDS,
     )

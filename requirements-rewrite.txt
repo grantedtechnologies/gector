@@ -15,4 +15,5 @@ en_core_web_md @ https://github.com/explosion/spacy-models/releases/download/en_
 lemminflect==0.2.3
 nltk==3.10.3
 azure-cosmos==4.17.2
+azure-identity==1.25.3
 redis==6.4.0

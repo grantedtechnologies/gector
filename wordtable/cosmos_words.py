@@ -14,8 +14,10 @@ Document shape (container partition key: /word, id == word):
                  instead of the global "VectorRow" index...} ]
   }
 
-Env: cosmos_uri, cosmos_key, cosmos_database_name, cosmos_container_name
-(hyphenated and UPPER_CASE spellings also work). Callers load their .env first.
+Env: cosmos_uri, cosmos_database_name, cosmos_container_name
+(hyphenated and UPPER_CASE spellings also work). Auth is Entra service
+principal via DefaultAzureCredential (AZURE_TENANT_ID, AZURE_CLIENT_ID,
+AZURE_CLIENT_SECRET). Callers load their .env first.
 """
 
 import os
@@ -25,6 +27,27 @@ import numpy as np
 from wordtable.vectors import VECTOR_DIM
 
 _container = None
+_credential = None
+# Same account the rest of the stack uses. cosmos_uri can override it.
+DEFAULT_COSMOS_URI = "https://wordobjects.documents.azure.com:443/"
+
+
+def get_credential():
+    """Entra credential for the GrantedReading-Railway app registration."""
+    global _credential
+    if _credential is None:
+        from azure.identity import DefaultAzureCredential
+
+        _credential = DefaultAzureCredential()
+    return _credential
+
+
+def get_client(**kwargs):
+    """Cosmos client authenticated with the service principal, not the master key."""
+    from azure.cosmos import CosmosClient
+
+    uri = _env("cosmos_uri") or DEFAULT_COSMOS_URI
+    return CosmosClient(uri, credential=get_credential(), **kwargs)
 
 
 def _env(name):
@@ -38,16 +61,13 @@ def get_container():
     """Connect once and reuse the container client."""
     global _container
     if _container is None:
-        from azure.cosmos import CosmosClient
-
-        uri, key = _env("cosmos_uri"), _env("cosmos_key")
         database, container = _env("cosmos_database_name"), _env("cosmos_container_name")
-        if not (uri and key and database and container):
+        if not (database and container):
             raise RuntimeError(
-                "cosmos_uri, cosmos_key, cosmos_database_name and "
-                "cosmos_container_name must be set in the environment"
+                "cosmos_database_name and cosmos_container_name must be set "
+                "in the environment"
             )
-        client = CosmosClient(uri, credential=key)
+        client = get_client()
         _container = client.get_database_client(database).get_container_client(container)
     return _container
 
